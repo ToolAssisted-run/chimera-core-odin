@@ -1,0 +1,38 @@
+MIT License
+
+Copyright (c) 2026 Sergio Martin
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+Note: this covers the integration in this repository. The files that are
+compiled together with Odin and carry the line "Released under the GNU GPL,
+version 3 or later" (waterbox/odin-core.cpp, waterbox/run-reference.cpp and
+the other C and C++ files of waterbox/) are under the GPL, version 3 or later,
+as Odin is, and so are the patches in patches/, which are changes to Odin.
+
+The built core contains Odin (GPL-3.0-or-later; Copyright (C) 2026 Reda
+Cherif-Touil, after Valkyrie, Copyright (C) 2011-2013 Stefano Teso), jansson
+(MIT), miniz (MIT), the LZMA SDK's 7z reader (public domain) and a glad
+OpenGL loader (generated: WTFPL or CC0-1.0, and Apache-2.0 for the Khronos
+registry it is made from). The package as a whole is distributed under the
+GPL, version 3 or later; see waterbox/package-licenses.json.
+
+The package contains no Sega firmware and no game: the user supplies MAME's
+sets hikaru, mie and the game's own (and jvs13551 when the I/O board runs its
+own program).

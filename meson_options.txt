@@ -1,0 +1,1 @@
+option('minibox_dir', type: 'string', value: '', description: 'A miniBox checkout (the guest toolchain, the host library, the GPU bridge generator)')

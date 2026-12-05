@@ -1,0 +1,136 @@
+#!/bin/bash
+# The frontend's test script: the Odin package in Chimera's window, run
+# headless (no display needed), a project of the BOOTROM alone with a movie
+# that holds TEST and walks the SYSTEM MENU, and the board's Master RAM at
+# the end compared with run-native's on the same controls. Then a setting
+# that makes the machine (the CPU), and the package's keybinds as the
+# machine's.
+#
+# Content: ODIN_ROMS, a folder with hikaru.zip and mie.zip (run-gate.sh says
+# more); without it every test says SKIP.
+#
+# Usage: waterbox/tests/run-frontend.sh [--chimera-root <path>] [--frames N]
+set -u
+here="$(cd "$(dirname "$0")" && pwd)"
+wb="$(cd "$here/.." && pwd)"
+root="$(cd "$wb/.." && pwd)"
+frames=900
+chimera_root=""
+while [ $# -gt 0 ]; do
+	case "$1" in
+		--chimera-root) chimera_root="$2"; shift ;;
+		--frames) frames="$2"; shift ;;
+		*) echo "unknown option: $1" >&2; exit 2 ;;
+	esac
+	shift
+done
+if [ -z "$chimera_root" ]; then
+	for candidate in "$root/../chimera" "$HOME/chimera"; do
+		[ -d "$candidate" ] && { chimera_root="$candidate"; break; }
+	done
+fi
+[ -n "$chimera_root" ] && [ -d "$chimera_root" ] || { echo "Chimera checkout not found; pass --chimera-root <path>" >&2; exit 1; }
+chimera_root="$(cd "$chimera_root" && pwd)"
+chimera_exe="$chimera_root/build/meson-linux/source/ui/chimera"
+crun="$chimera_root/build/meson-linux/chimera-run"
+package="$chimera_root/build/Cores/odin.chimeraCore"
+rn="$root/build/meson-native/run-native"
+for f in "$chimera_exe" "$crun" "$package" "$rn"; do
+	[ -f "$f" ] || { echo "missing: $f (docs/BUILDING.md)" >&2; exit 1; }
+done
+
+work="$root/build/frontend"
+rm -rf "$work"; mkdir -p "$work"
+ok=0 failed=0 skipped=0
+report() { printf "%-22s %-5s %s\n" "$1" "$2" "$3"; case "$2" in PASS) ok=$((ok+1)) ;; SKIP) skipped=$((skipped+1)) ;; *) failed=$((failed+1)) ;; esac; }
+
+roms="${ODIN_ROMS:-}"
+if [ -z "$roms" ] || [ ! -f "$roms/hikaru.zip" ] || [ ! -f "$roms/mie.zip" ]; then
+	report "frontend" SKIP "ODIN_ROMS does not name a folder with hikaru.zip and mie.zip"
+	report "settings:cpu" SKIP "same content"
+	report "keybinds" SKIP "same content"
+	echo; echo "$ok ok, $failed failed, $skipped skipped"; exit 0
+fi
+
+export ALSOFT_DRIVERS=null CHIMERA_CORES_DIR="$chimera_root/build/Cores" CHIMERA_QT_CACHE="$work/qt-cache" \
+	CHIMERA_QT_RECOVERY="$work/qt-recovery" CHIMERA_QT_HASHES="$work/qt-file-hashes.txt" \
+	CHIMERA_QT_CHIMERA_SETTINGS="$work/no-chimera-config.ini" QT_QPA_PLATFORM=offscreen
+
+# The movie: TEST of the I/O board held at frames 400 to 420 (the BOOTROM
+# then opens its SYSTEM MENU), SERVICE of player 1 at 600 to 605 and 700 to
+# 705 (the cursor moves twice). A line is the console's group (the eight
+# axes, then Test, Board Test, Board Service, Coin 1, Coin 2) and each
+# player's twelve buttons.
+python3 - "$frames" > "$work/menu.txt" <<'PY'
+import sys
+for n in range(1, int(sys.argv[1]) + 1):
+    t = "T" if 400 <= n <= 420 else "."
+    s = "s" if 600 <= n < 606 or 700 <= n < 706 else "."
+    print("|%s%s....|.%s..........|............|" % ("    0," * 8, t, s))
+PY
+
+fw=(--firmware "hikaru.zip=$roms/hikaru.zip" --firmware "mie.zip=$roms/mie.zip")
+# The BOOTROM alone is Odin's set "bootrom": the game slot takes a copy of
+# hikaru.zip under that name (the firmware is mounted as hikaru.zip itself)
+cp -L "$roms/hikaru.zip" "$work/bootrom.zip"
+
+project() { # tag, settings json
+	"$crun" --new-project "$work/$1.chimeraProject" "$package" "$work/bootrom.zip" "$work/menu.txt" \
+		--settings "$2" "${fw[@]}" > "$work/$1.make.log" 2>&1
+}
+frontend() { # tag
+	printf 'frames=%s\nout=%s\nmeta=%s\n' "$frames" "$work/$1.ram.bin" "$work/$1.meta.txt" > "$work/$1.job"
+	python3 "$here/settings-config.py" "$work/$1.settings.json" '{}' \
+		"{\"hikaru.zip\": \"$roms/hikaru.zip\", \"mie.zip\": \"$roms/mie.zip\"}"
+	( cd "$chimera_root" && MINIHAWK_JOB="$work/$1.job" timeout 900 "$chimera_exe" --headless \
+		"--config=$work/$1.settings.json" "--core=$package" "--lua=$here/frontend-ram.lua" \
+		"--project=$work/$1.chimeraProject" ) > "$work/$1.log" 2>&1
+	[ -f "$work/$1.meta.txt" ] && grep -q "^status=OK" "$work/$1.meta.txt"
+}
+native() { # tag, settings json
+	local wd="$work/native.$1"
+	mkdir -p "$wd"
+	ln -s "$roms/hikaru.zip" "$roms/mie.zip" "$wd/"
+	cp "$work/bootrom.zip" "$wd/"
+	echo '{"romset": ["bootrom.zip"]}' > "$wd/slots"
+	echo "$2" > "$wd/settings"
+	"$rn" "$wd" --frames "$frames" --test 400:420 --press 600:6:6 --press 700:6:6 \
+		--dump-domain "Master RAM" "$work/native.$1.ram.bin" > "$work/native.$1.txt" 2>&1
+}
+
+if ! native base '{"renderer": "none"}'; then
+	report "frontend" FAIL "run-native failed (build/frontend/native.base.txt)"
+elif ! project base '{}'; then
+	report "frontend" FAIL "no project made (build/frontend/base.make.log)"
+elif ! frontend base; then
+	report "frontend" FAIL "the window's run did not report OK (build/frontend/base.log)"
+elif cmp -s "$work/native.base.ram.bin" "$work/base.ram.bin"; then
+	report "frontend" PASS "$frames frames through Chimera's window: Master RAM identical to run-native's"
+else
+	report "frontend" FAIL "Master RAM differs from run-native's"
+fi
+
+if ! native cpu '{"renderer": "none", "cpu": "interpreter"}'; then
+	report "settings:cpu" FAIL "run-native failed"
+elif ! project cpu '{"cpu": "interpreter"}' || ! frontend cpu; then
+	report "settings:cpu" FAIL "the window's run did not report OK (build/frontend/cpu.log)"
+elif ! cmp -s "$work/native.cpu.ram.bin" "$work/cpu.ram.bin"; then
+	report "settings:cpu" FAIL "with the interpreters, Master RAM differs from run-native's"
+elif ! grep -q "interpreters" "$work/cpu.log"; then
+	report "settings:cpu" FAIL "the core did not say it ran the interpreters (build/frontend/cpu.log)"
+else
+	report "settings:cpu" PASS "cpu=interpreter reaches the core, and its machine is run-native's"
+fi
+
+printf 'out=%s\nmeta=%s\n' "$work/keys.controls.json" "$work/keys.meta.txt" > "$work/keys.job"
+( cd "$chimera_root" && MINIHAWK_JOB="$work/keys.job" timeout 900 "$chimera_exe" --headless \
+	"--config=$work/base.settings.json" "--project=$work/base.chimeraProject" "--lua=$here/dump-controls.lua" ) > "$work/keys.log" 2>&1
+if [ -f "$work/keys.meta.txt" ] && grep -q "^status=OK" "$work/keys.meta.txt" &&
+	out="$(python3 "$here/check-keybinds.py" "$work/keys.controls.json" "$wb/default_keybinds.json" "Hikaru Cabinet" 2>&1)"; then
+	report "keybinds" PASS "$out"
+else
+	report "keybinds" FAIL "${out:-the run did not report OK (build/frontend/keys.log)}"
+fi
+
+echo; echo "$ok ok, $failed failed, $skipped skipped"
+[ "$failed" -eq 0 ]

@@ -1,0 +1,30 @@
+# chimera-core-odin
+
+The Sega Hikaru for [Chimera](https://github.com/ToolAssisted-run/chimera), a
+frontend for tool-assisted speedruns: [Odin](https://github.com/Tovarichtch/Odin),
+the Hikaru emulator of Reda Cherif-Touil (a fork of Stefano Teso's Valkyrie),
+built to run inside Chimera's sandbox, miniBox. It makes one file,
+`odin.chimeraCore`, which goes in Chimera's `Cores` folder.
+
+The games are Odin's Hikaru games: Air Trix, Brave Firefighters, NASCAR
+Arcade, Planet Harriers, Star Wars Racer Arcade and Cyber Troopers
+Virtual-On Force. Odin's Gaelco boards are not in this core.
+
+## What you bring
+
+MAME's sets: the game's own (`pharrier.zip`...) under its MAME name, and the
+shared sets `hikaru.zip` and `mie.zip`. `jvs13551.zip` too when the I/O
+board setting is its own program. Nothing of them is in this repository or
+in the package.
+
+## The picture
+
+Odin draws with OpenGL 4.1 or later on a graphics card. In Chimera the
+renderer reaches the card through the GPU bridge. Without a card the
+machine runs the same and draws nothing.
+
+## More
+
+- [docs/BUILDING.md](docs/BUILDING.md): how to build and test it.
+- [docs/PLAN.md](docs/PLAN.md): what was decided, and what was measured.
+- [AGENTS.md](AGENTS.md): the same for someone working on it.

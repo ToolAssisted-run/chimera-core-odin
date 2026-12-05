@@ -1,0 +1,41 @@
+--- a/src/odin/machine/chips/aica/aica.hpp
++++ b/src/odin/machine/chips/aica/aica.hpp
+@@ -35,6 +35,10 @@
+ 
+ namespace odin {
+ 
++/* CHIMERA: the date the RTC starts from, in seconds since 1970-01-01 UTC;
++ * -1 (the default) for the local time of the host, as upstream. */
++extern int64_t aica_clock_start;
++
+ /* Yamaha AICA: the control side of the chip. Register file, the three
+  * timers, the two interrupt controllers (one towards the ARM7 inside the
+  * chip, one towards the host CPU), the internal DMA, the ARM reset bit and
+--- a/src/odin/machine/chips/aica/aica.cpp
++++ b/src/odin/machine/chips/aica/aica.cpp
+@@ -33,6 +33,8 @@
+ 
+ namespace odin {
+ 
++int64_t aica_clock_start = -1;
++
+ namespace {
+ 
+ /* The count of the RTC on a board whose clock was set to the local time of
+@@ -44,8 +46,14 @@
+ uint32_t
+ rtc_of_host_clock()
+ {
+-	const time_t now = time(nullptr);
+-	const std::tm *local = std::localtime(&now);
++	/* CHIMERA: with a start set (aica_clock_start), that date in UTC and
++	 * not the host's local time, the same at every call: the date the
++	 * board was switched on is part of the machine, so a movie replays
++	 * with the date it was made with. The count goes on from there with
++	 * the samples the chip plays (tick). */
++	std::tm fixed;
++	const time_t now = aica_clock_start >= 0 ? static_cast<time_t>(aica_clock_start) : time(nullptr);
++	const std::tm *local = aica_clock_start >= 0 ? gmtime_r(&now, &fixed) : std::localtime(&now);
+ 	const uint32_t years = local->tm_year > 64 ? static_cast<uint32_t>(local->tm_year - 64) : 0;
+ 	const uint32_t days = years * 365 + (years + 3) / 4 + static_cast<uint32_t>(local->tm_yday);
+ 

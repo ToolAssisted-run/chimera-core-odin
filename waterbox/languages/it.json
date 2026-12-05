@@ -1,0 +1,35 @@
+{
+	"texts": {
+		"error.game_list": "The list of games built into this core could not be read.",
+		"error.no_romset": "No game: the project's Game slot is empty.",
+		"error.unknown_set": "'%1' is not a Hikaru game this core knows. A game is a MAME set, known by its file's name: %2.",
+		"error.set_name": "The game '%1' must be called %2.zip (or %2.7z), its MAME name, for its files to be found.",
+		"error.missing_files": "Files the game needs are missing: %1.",
+		"error.no_io_rom": "The I/O board setting is 'its own program', and jvs13551.zip has no 315-6215.bin.",
+		"error.cabinet": "The cabinet '%1' is not one '%2' was sold in.",
+		"error.board": "The Hikaru could not be made for '%1'.",
+
+		"slot.romset": "Game",
+		"slot.romset.help": "The game's MAME set, a .zip or .7z under its MAME name: braveff.zip, pharrier.zip, swracer.zip, von4.zip, airtrix.zip, sgnascar.zip.",
+
+		"setting.renderer": "Renderer",
+		"setting.renderer.about": "What draws the picture. opengl-hw is Odin's OpenGL renderer on this computer's graphics card, which needs OpenGL 4.1 or later. none draws nothing. It changes the picture only: the machine is the same either way.",
+		"setting.renderScale": "Internal resolution",
+		"setting.renderScale.about": "How many times finer than the board's 640 x 480 the 3D is drawn. It changes the picture only.",
+		"setting.cpu": "CPU",
+		"setting.cpu.about": "How the SH-4 and ARM7 programs run: translated to this computer's code (recompiler) or one instruction at a time (interpreter, much slower). Both give the same machine, measured frame by frame.",
+		"setting.clockStart": "Clock start",
+		"setting.clockStart.about": "The date and time on the board's clock at power-on. It is part of the machine, so a movie needs the same value.",
+		"setting.ioBoard": "I/O board",
+		"setting.ioBoard.about": "The JVS I/O board that reads the controls: Odin's imitation of it, or its own program, which needs jvs13551.zip. It is part of the machine, so a movie needs the same value.",
+		"setting.cabinet": "Cabinet",
+		"setting.cabinet.about": "The cabinet the game was sold in, for the games sold in more than one: Star Wars Racer Arcade's minideluxe, NASCAR Arcade's deluxe. standard is the usual one. It is part of the machine, so a movie needs the same value.",
+
+		"firmware.hikaru_zip": "Hikaru BIOS (hikaru.zip)",
+		"firmware.hikaru_zip.about": "MAME's set hikaru: the main board's BOOTROM, epr-23400a.ic94 or one of its older versions.",
+		"firmware.mie_zip": "MIE (mie.zip)",
+		"firmware.mie_zip.about": "MAME's set mie: the ROM of the MIE, 315-6146.bin.",
+		"firmware.jvs13551_zip": "I/O board 837-13551 (jvs13551.zip)",
+		"firmware.jvs13551_zip.about": "MAME's set jvs13551: the I/O board's program, 315-6215.bin. Needed when the I/O board setting is its own program."
+	}
+}

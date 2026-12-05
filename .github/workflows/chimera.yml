@@ -1,0 +1,112 @@
+name: chimera waterbox core
+
+# The Odin core as Chimera ships it. A public runner has no Hikaru firmware
+# and no game, and none may be given to it: every test that runs the machine
+# says SKIP here (run-gate.sh, run-frontend.sh), and CI proves the builds,
+# the package and Chimera's contract tests. The machine's tests run where
+# the content is (docs/BUILDING.md).
+
+on:
+  pull_request:
+    branches: [ "main" ]
+  push:
+    branches: [ "main" ]
+  workflow_dispatch:
+  schedule:
+    - cron: '0 4 * * *'
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: true
+
+env:
+  CHIMERA_REF: main
+
+jobs:
+
+  build:
+    name: builds, package, contract tests
+    # Ubuntu 24.04: on newer images GCC builds for x86-64-v3 by default
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          submodules: true
+
+      - name: Check out what the core compiles of Odin
+        # Only jansson: SDL, GLEW and the Vulkan headers belong to Odin's
+        # desktop program, which this core does not build
+        run: git -C extern/odin submodule update --init --depth 1 3rdparty/jansson
+
+      - name: Check out Chimera
+        uses: actions/checkout@v6
+        with:
+          repository: ToolAssisted-run/chimera
+          ref: ${{ env.CHIMERA_REF }}
+          path: chimera-checkout
+          submodules: recursive
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            meson ninja-build build-essential cmake pkg-config python3 \
+            libgl1-mesa-dev libegl-dev libx11-dev libxext-dev libasound2-dev
+
+      - name: Cache Qt
+        uses: actions/cache@v4
+        with:
+          path: ~/qt
+          key: qt-6.12.0-linux-aqt-3.3.0
+
+      - name: Build Chimera (the engine, chimera-run and the window)
+        run: chimera-checkout/tools/ci-chimera.sh "$HOME/qt"
+
+      - name: Build miniBox (host and guest toolchain)
+        run: |
+          mb="$PWD/chimera-checkout/extern/chimera-common-minibox"
+          [ -f "$mb/build/meson-linux/build.ninja" ] || meson setup "$mb/build/meson-linux" "$mb"
+          meson compile -C "$mb/build/meson-linux"
+          [ -f "$mb/build/meson-cpp/build.ninja" ] || meson setup "$mb/build/meson-cpp" "$mb" -Dguest_cpp=true
+          meson compile -C "$mb/build/meson-cpp"
+
+      - name: Build the native drivers
+        run: |
+          meson setup build/meson-native -Dminibox_dir="$PWD/chimera-checkout/extern/chimera-common-minibox"
+          ninja -C build/meson-native
+
+      - name: Build and install the package
+        env:
+          CORE_VERSION: ${{ github.sha }}
+        run: ./waterbox/build-package.sh -m "$PWD/chimera-checkout/extern/chimera-common-minibox" -r "$PWD/chimera-checkout"
+
+      - name: The core's test script (SKIP without content)
+        run: sh waterbox/run-gate.sh
+
+      - name: The frontend's test script (SKIP without content)
+        run: ./waterbox/tests/run-frontend.sh --chimera-root "$GITHUB_WORKSPACE/chimera-checkout"
+
+      - name: Chimera's contract tests
+        run: |
+          mkdir -p pkg && cp chimera-checkout/build/Cores/odin.chimeraCore pkg/
+          QT_QPA_PLATFORM=offscreen chimera-checkout/build/meson-linux/source/ui/test-packages pkg
+
+      - name: Upload the package
+        uses: actions/upload-artifact@v7
+        with:
+          name: odin-${{ github.sha }}
+          path: chimera-checkout/build/Cores/odin.chimeraCore
+          if-no-files-found: error
+
+  publish:
+    name: publish
+    needs: [ build ]
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    permissions:
+      contents: write
+    uses: ToolAssisted-run/chimera/.github/workflows/publish-core.yml@main
+    with:
+      core-id: odin
+      artifact: odin-${{ github.sha }}
+      package: odin.chimeraCore

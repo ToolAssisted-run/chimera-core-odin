@@ -1,0 +1,32 @@
+--- a/src/odin/machine/core/host_code.cpp
++++ b/src/odin/machine/core/host_code.cpp
+@@ -102,6 +102,13 @@
+  * Extreme's C82 on a Golden Cove core) */
+ uint8_t *take_near(uint32_t size)
+ {
++#if defined(CHIMERA_WATERBOX)
++	/* CHIMERA: in the sandbox an address asked for is taken as it is,
++	 * wherever it falls in the machine's memory: the memory is taken
++	 * where the sandbox chooses, and a call that does not reach goes
++	 * through a register. */
++	return take(0, size);
++#endif
+ 	const uintptr_t step = REACH / 32;
+ 	const uintptr_t here = reinterpret_cast<uintptr_t>(&take) & ~(step - 1);
+ #if defined(ODIN_HOST_X86_64)
+--- a/src/odin/machine/cpu/sh4/sh4_ops.cpp
++++ b/src/odin/machine/cpu/sh4/sh4_ops.cpp
+@@ -47,6 +47,13 @@
+ bool
+ host_has_fma()
+ {
++#if defined(CHIMERA_WATERBOX)
++	/* CHIMERA: the code the recompiler writes is in the savestates, which
++	 * another computer may load: no instruction that only some x86-64
++	 * processors have (vfmadd). The results are the same either way
++	 * (fma_by_double). */
++	return false;
++#endif
+ 	__builtin_cpu_init();
+ 	return __builtin_cpu_supports("fma") != 0 && !env_flag("ODIN_SH4_NO_FMA");
+ }

@@ -1,0 +1,45 @@
+--- a/src/odin/host/app/games.hpp
++++ b/src/odin/host/app/games.hpp
+@@ -468,6 +468,10 @@
+ 	return machine == "rollext";
+ }
+ 
++/* CHIMERA: the text of the game list, which GameList::load then reads
++ * in place of its file; null (the default) for the file. */
++extern const char *game_list_text;
++
+ /* The list of the games, a JSON file (odin-games.json). A game has sections
+  * and a section the files that make it up, each with its size, put together
+  * as its type tells:
+--- a/src/odin/host/app/games.cpp
++++ b/src/odin/host/app/games.cpp
+@@ -1128,6 +1128,8 @@
+ 		json_decref(m_root);
+ }
+ 
++const char *game_list_text = nullptr;
++
+ bool
+ GameList::load(const std::string &path)
+ {
+@@ -1137,13 +1139,16 @@
+ 		json_decref(m_root);
+ 	m_root = nullptr;
+ 
+-	std::FILE *const file = std::fopen(path.c_str(), "rb");
+-	if (!file) {
++	/* CHIMERA: the list the core is built with, when it is given, and
++	 * not a file */
++	std::FILE *const file = game_list_text ? nullptr : std::fopen(path.c_str(), "rb");
++	if (!game_list_text && !file) {
+ 		std::fprintf(stderr, "ERROR: could not open game list '%s'\n", path.c_str());
+ 		return false;
+ 	}
+-	m_root = json_loadf(file, 0, &error);
+-	std::fclose(file);
++	m_root = game_list_text ? json_loads(game_list_text, 0, &error) : json_loadf(file, 0, &error);
++	if (file)
++		std::fclose(file);
+ 	if (!m_root) {
+ 		std::fprintf(stderr, "ERROR: can't load game list '%s': %s (line %d, column %d)\n", path.c_str(),
+ 		             error.text, error.line, error.column);

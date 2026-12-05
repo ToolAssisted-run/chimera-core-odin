@@ -1,0 +1,14 @@
+# Every build output, the test script's work and the guest cross file
+build/
+
+# Content that may not be distributed never enters this repository: the
+# Hikaru's firmware and the games are the user's, given to the test script
+# by ODIN_ROMS (docs/BUILDING.md). A belt for anyone who drops them here:
+*.zip
+*.7z
+*.chd
+*.chimeraProject
+
+# what the sandbox writes when a guest faults
+minibox-diag.log
+__pycache__/

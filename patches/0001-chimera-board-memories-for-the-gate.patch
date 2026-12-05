@@ -1,0 +1,20 @@
+--- a/src/odin/machine/boards/hikaru/hikaru.hpp
++++ b/src/odin/machine/boards/hikaru/hikaru.hpp
+@@ -146,6 +146,17 @@
+ 	bool save_state(const std::string &path) override;
+ 	bool load_state(const std::string &path) override;
+ 
++	/* CHIMERA: what the gate compares and the frontend's memory domains
++	 * show: the memories a state carries, by the names of
++	 * chimera_memory_names, and the clock of the board, in cycles of
++	 * the SH-4 since the power-on. */
++	std::array<std::span<uint8_t>, 13> chimera_memories() { return state_memories(); }
++	static constexpr const char *chimera_memory_names[13] = {
++		"Master RAM", "Slave RAM", "Command RAM", "Framebuffer RAM", "Texture RAM 0", "Texture RAM 1",
++		"Sound RAM 0", "Sound RAM 1", "MIE RAM", "Backup RAM", "Master MemCtl", "Slave MemCtl", "MS Comm"
++	};
++	uint64_t chimera_now() const { return m_sched.now(); }
++
+ private:
+ 	void run_drive(uint32_t cycles);
+ 	void run_netbd(uint32_t cycles);

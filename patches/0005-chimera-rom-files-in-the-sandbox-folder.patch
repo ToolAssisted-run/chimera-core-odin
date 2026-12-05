@@ -1,0 +1,81 @@
+--- a/src/odin/host/app/rom_files.cpp
++++ b/src/odin/host/app/rom_files.cpp
+@@ -263,6 +263,14 @@
+ 	return static_cast<uint32_t>(mz_crc32(MZ_CRC32_INIT, bytes.data(), bytes.size()));
+ }
+ 
++/* CHIMERA: a file of a folder. The folder "." is the sandbox's, whose
++ * files are known by their names alone, with no folder in front. */
++static std::string
++under(const std::string &folder, const std::string &name)
++{
++	return folder == "." ? name : folder + "/" + name;
++}
++
+ RomFiles::RomFiles(std::string roms, std::string bios) : m_roms(std::move(roms)), m_bios(std::move(bios))
+ {
+ }
+@@ -321,7 +329,7 @@
+ 
+ 	if (folder.empty())
+ 		return std::nullopt;
+-	if (const std::string exact = folder + "/" + file.name; std::filesystem::file_size(exact, error) == file.size && !error)
++	if (const std::string exact = under(folder, file.name); std::filesystem::file_size(exact, error) == file.size && !error)
+ 		return Place{ exact, nullptr, 0 };
+ 	for (auto it = std::filesystem::directory_iterator(folder, error); !error && it != std::filesystem::directory_iterator();
+ 	     it.increment(error)) {
+@@ -332,8 +340,8 @@
+ 		if (!it->is_regular_file(size_error) || it->file_size(size_error) != file.size || size_error)
+ 			continue;
+ 		if (loose(name) == loose(file.name))
+-			return Place{ folder + "/" + name, nullptr, 0 };
+-		same_size.push_back(folder + "/" + name);
++			return Place{ under(folder, name), nullptr, 0 };
++		same_size.push_back(under(folder, name));
+ 	}
+ 	if (by_crc && file.crc)
+ 		for (const std::string &path : same_size)
+@@ -349,14 +357,14 @@
+ std::optional<RomFiles::Place>
+ RomFiles::locate(const std::string &game, const File &file)
+ {
+-	const std::string own = m_roms.empty() ? std::string() : m_roms + "/" + game;
++	const std::string own = m_roms.empty() ? std::string() : under(m_roms, game);
+ 	std::vector<std::string> folders = { own };
+ 
+ 	if (auto place = in_folder(own, file, false))
+ 		return place;
+ 	for (const char *const kind : ARCHIVES)
+ 		if (!m_roms.empty())
+-			if (auto place = in_archive(m_roms + "/" + game + kind, file))
++			if (auto place = in_archive(under(m_roms, game + kind), file))
+ 				return place;
+ 	for (const std::string *const set : { &file.set, &file.parent }) {
+ 		if (set->empty() || (set == &file.parent && file.parent == file.set))
+@@ -365,11 +373,11 @@
+ 			if (dir.empty())
+ 				continue;
+ 			for (const char *const kind : ARCHIVES)
+-				if (auto place = in_archive(dir + "/" + *set + kind, file))
++				if (auto place = in_archive(under(dir, *set + kind), file))
+ 					return place;
+-			if (auto place = in_folder(dir + "/" + *set, file, false))
++			if (auto place = in_folder(under(dir, *set), file, false))
+ 				return place;
+-			folders.push_back(dir + "/" + *set);
++			folders.push_back(under(dir, *set));
+ 		}
+ 	}
+ 	for (const std::string &folder : folders)
+@@ -387,9 +395,9 @@
+ 		if (dir.empty())
+ 			return false;
+ 		for (const char *const kind : ARCHIVES)
+-			if (std::filesystem::exists(dir + "/" + set + kind, error))
++			if (std::filesystem::exists(under(dir, set + kind), error))
+ 				return true;
+-		return std::filesystem::is_directory(dir + "/" + set, error);
++		return std::filesystem::is_directory(under(dir, set), error);
+ 	};
+ 
+ 	/* The game's own set is looked for in the folder of the ROMs only */

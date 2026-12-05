@@ -1,0 +1,3 @@
+[submodule "extern/odin"]
+	path = extern/odin
+	url = https://github.com/Tovarichtch/Odin.git
