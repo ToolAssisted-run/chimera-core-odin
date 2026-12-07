@@ -31,7 +31,11 @@
 		"error.save_name": "Kortet har ingen lagringsdata som heter \"%1\". Lagringsdataene er %2: navnene Export Save Data skriver.",
 		"error.save_size": "Lagringsdataene %1 har %2 byte, og kortet har %3.",
 		"slot.savedata": "Lagringsdata",
-		"slot.savedata.help": "Det kortet beholder uten strøm, som maskinen startes med: EEPROM-ene og reserve-RAM-en (spillets innstillinger, rekorder og regnskap), slik Export Save Data skriver dem, én og én eller som zip-filen. Tomt: et kort rett fra fabrikken.",
-		"slot.savedata.name_help": "main_eeprom.bin, rombd_eeprom.bin, nvram.bin eller mie_eeprom.bin."
+		"slot.savedata.help": "Det kortet beholder uten strøm, som maskinen startes med: EEPROM-ene og reserve-RAM-en (spillets innstillinger, rekorder og regnskap) og spillerkortet til Virtual-On (card.bin, spillerens kort, i hånden), slik Export Save Data skriver dem, én og én eller som zip-filen. Tomt: et kort rett fra fabrikken, og ikke noe spillerkort.",
+		"slot.savedata.name_help": "main_eeprom.bin, rombd_eeprom.bin, nvram.bin, mie_eeprom.bin eller card.bin.",
+		"error.card": "Lagringsdataene card.bin har %1 byte, eller et spillerkort som ikke er helt: spillerkortet til Virtual-On er på %2 byte (eller de %3 med data fra sporene), slik Export Save Data skriver det.",
+		"error.card_name": "Spillets terminal godtar ikke pilotnavnet «%1»: opptil 8 tegn av %2 eller mellomrom, minst ett av dem ikke mellomrom.",
+		"setting.cardName": "Nytt spillerkort",
+		"setting.cardName.about": "Bare Virtual-On: når ikke noe spillerkort er gitt som lagringsdata, starter spilleren med et nytt spillerkort for en pilot med dette navnet, slik spillets terminal lager det (opptil 8 store bokstaver og sifre). Tomt: ikke noe spillerkort i hånden. Det er en del av maskinen, så en film trenger samme verdi."
 	}
 }

@@ -1,5 +1,5 @@
 {
-	"_comment": "A Hikaru project is one game: its MAME set. The BIOS and the MIE are firmware, mounted under their names (hikaru.zip, mie.zip). What the board keeps without power (its EEPROMs and backup RAM) may start the machine: the files Export Save Data writes, one by one or as its zip.",
+	"_comment": "A Hikaru project is one game: its MAME set. The BIOS and the MIE are firmware, mounted under their names (hikaru.zip, mie.zip). What the board keeps without power (its EEPROMs and backup RAM, and Virtual-On's card) may start the machine: the files Export Save Data writes, one by one or as its zip.",
 	"slots": [
 		{
 			"id": "romset",
@@ -16,12 +16,12 @@
 			"id": "savedata",
 			"title": "slot.savedata",
 			"min": 0,
-			"max": 4,
+			"max": 5,
 			"formats": [
 				"bin"
 			],
 			"help": "slot.savedata.help",
-			"namePattern": "^(main_eeprom|rombd_eeprom|nvram|mie_eeprom)\\.bin$",
+			"namePattern": "^(main_eeprom|rombd_eeprom|nvram|mie_eeprom|card)\\.bin$",
 			"nameHelp": "slot.savedata.name_help"
 		}
 	]

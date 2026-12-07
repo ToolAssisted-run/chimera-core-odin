@@ -31,7 +31,11 @@
 		"error.save_name": "Die Platine speichert keine Speicherdaten namens „%1“. Ihre Speicherdaten sind %2: die Namen, die Export Save Data schreibt.",
 		"error.save_size": "Die Speicherdaten %1 enthalten %2 Bytes, und die Platine speichert %3.",
 		"slot.savedata": "Speicherdaten",
-		"slot.savedata.help": "Was die Platine ohne Strom behält, um das Gerät damit zu starten: ihre EEPROMs und ihr gepuffertes RAM (Einstellungen, Rekorde und Buchhaltung des Spiels), so wie Export Save Data sie schreibt, einzeln oder als ihre ZIP. Leer: eine Platine frisch aus der Fabrik.",
-		"slot.savedata.name_help": "main_eeprom.bin, rombd_eeprom.bin, nvram.bin oder mie_eeprom.bin."
+		"slot.savedata.help": "Was die Platine ohne Strom behält, um das Gerät damit zu starten: ihre EEPROMs und ihr gepuffertes RAM (Einstellungen, Rekorde und Buchhaltung des Spiels) und die Karte von Virtual-On (card.bin, die Karte des Spielers, die er in der Hand hält), so wie Export Save Data sie schreibt, einzeln oder als ihre ZIP. Leer: eine Platine frisch aus der Fabrik und keine Karte.",
+		"slot.savedata.name_help": "main_eeprom.bin, rombd_eeprom.bin, nvram.bin, mie_eeprom.bin oder card.bin.",
+		"error.card": "Die Speicherdaten card.bin enthalten %1 Bytes oder eine unvollständige Karte: Die Karte von Virtual-On hat %2 Bytes (oder die %3 der Daten ihrer Spuren), so wie Export Save Data sie schreibt.",
+		"error.card_name": "Das Terminal des Spiels nimmt den Pilotennamen „%1“ nicht an: bis zu 8 Zeichen aus %2 oder Leerzeichen, davon mindestens eines kein Leerzeichen.",
+		"setting.cardName": "Neue Karte",
+		"setting.cardName.about": "Nur Virtual-On: Wird keine Karte als Speicherdaten gegeben, beginnt der Spieler mit einer neuen Karte für einen Piloten dieses Namens, so wie das Terminal des Spiels sie anlegt (bis zu 8 Großbuchstaben und Ziffern). Leer: keine Karte in der Hand. Die Einstellung ist Teil des Geräts, daher braucht ein Film denselben Wert."
 	}
 }

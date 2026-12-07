@@ -31,7 +31,11 @@
 		"error.save_name": "主板不保存名为 \"%1\" 的存档数据。它的存档数据为 %2：即“Export Save Data”所写出的名称。",
 		"error.save_size": "存档数据 %1 有 %2 字节，而主板保存 %3 字节。",
 		"slot.savedata": "存档数据",
-		"slot.savedata.help": "主板断电后仍保存的内容，用来启动机器：它的 EEPROM 和备份 RAM（游戏的设置、记录和账目），按“Export Save Data”写出的样子，逐个提供或以其 zip 提供。留空：一块刚出厂的主板。",
-		"slot.savedata.name_help": "main_eeprom.bin、rombd_eeprom.bin、nvram.bin 或 mie_eeprom.bin。"
+		"slot.savedata.help": "主板断电后仍保存的内容，用来启动机器：它的 EEPROM 和备份 RAM（游戏的设置、记录和账目），以及 Virtual-On 的卡（card.bin，玩家拿在手里的自己的卡），按“Export Save Data”写出的样子，逐个提供或以其 zip 提供。留空：一块刚出厂的主板，没有卡。",
+		"slot.savedata.name_help": "main_eeprom.bin、rombd_eeprom.bin、nvram.bin、mie_eeprom.bin 或 card.bin。",
+		"error.card": "存档数据 card.bin 有 %1 字节，或是一张不完整的卡：按“Export Save Data”写出的样子，Virtual-On 的卡为 %2 字节（或其磁道数据的 %3 字节）。",
+		"error.card_name": "游戏的终端不接受飞行员名称 '%1'：最多 8 个字符，取自 %2 或空格，且至少有一个不是空格。",
+		"setting.cardName": "新卡",
+		"setting.cardName.about": "仅限 Virtual-On：未以存档数据提供卡时，玩家手持一张为此名称的飞行员新建的卡开始，与游戏终端制作的卡相同（最多 8 个大写字母和数字）。留空：手中没有卡。它是机器的一部分，因此录像需要相同的数值。"
 	}
 }

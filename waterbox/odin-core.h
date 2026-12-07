@@ -18,7 +18,9 @@
  * Push 1 to Push 6 */
 #define ODIN_BTN_P1 5
 #define ODIN_PLAYER_BUTTONS 12
-#define ODIN_BUTTONS (ODIN_BTN_P1 + 2 * ODIN_PLAYER_BUTTONS)
+/* Then the card: Virtual-On's card in or out of the reader (odin-card.h) */
+#define ODIN_BTN_CARD (ODIN_BTN_P1 + 2 * ODIN_PLAYER_BUTTONS)
+#define ODIN_BUTTONS (ODIN_BTN_CARD + 1)
 /* The I/O board's eight analog channels */
 #define ODIN_AXES 8
 

@@ -31,7 +31,11 @@
 		"error.save_name": "Deska neuchovává žádná uložená data s názvem \"%1\". Její uložená data jsou %2: názvy, které zapisuje Export Save Data.",
 		"error.save_size": "Uložená data %1 mají %2 bajtů a deska uchovává %3.",
 		"slot.savedata": "Uložená data",
-		"slot.savedata.help": "Co deska uchovává bez napájení a s čím se stroj spustí: její paměti EEPROM a záložní RAM (nastavení, rekordy a účetnictví hry), tak jak je zapisuje Export Save Data, po jednom nebo jako jejich zip. Prázdné: deska čerstvě z továrny.",
-		"slot.savedata.name_help": "main_eeprom.bin, rombd_eeprom.bin, nvram.bin nebo mie_eeprom.bin."
+		"slot.savedata.help": "Co deska uchovává bez napájení a s čím se stroj spustí: její paměti EEPROM a záložní RAM (nastavení, rekordy a účetnictví hry) a karta hry Virtual-On (card.bin, karta hráče, kterou má v ruce), tak jak je zapisuje Export Save Data, po jednom nebo jako jejich zip. Prázdné: deska čerstvě z továrny a žádná karta.",
+		"slot.savedata.name_help": "main_eeprom.bin, rombd_eeprom.bin, nvram.bin, mie_eeprom.bin nebo card.bin.",
+		"error.card": "Uložená data card.bin mají %1 bajtů, nebo neúplnou kartu: karta hry Virtual-On má %2 bajtů (nebo %3 s daty jejích stop), tak jak ji zapisuje Export Save Data.",
+		"error.card_name": "Terminál hry nepřijme jméno pilota '%1': až 8 znaků z %2 nebo mezer, z nichž alespoň jeden není mezera.",
+		"setting.cardName": "Nová karta",
+		"setting.cardName.about": "Jen Virtual-On: když není jako uložená data zadána žádná karta, hráč začíná s novou kartou pro pilota tohoto jména, jak ji vytváří terminál hry (až 8 velkých písmen a číslic). Prázdné: žádná karta v ruce. Je to součást stroje, takže záznam potřebuje stejnou hodnotu."
 	}
 }

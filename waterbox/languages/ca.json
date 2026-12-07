@@ -31,7 +31,11 @@
 		"error.save_name": "La placa no guarda cap dada de partida que es digui «%1». Les seves dades de partida són %2: els noms que escriu Export Save Data.",
 		"error.save_size": "Les dades de partida %1 tenen %2 bytes, i la placa en guarda %3.",
 		"slot.savedata": "Dades de partida",
-		"slot.savedata.help": "El que la placa conserva sense corrent, per engegar la màquina amb això: les seves EEPROM i la seva RAM de reserva (la configuració, els rècords i la comptabilitat del joc), tal com les escriu Export Save Data, una per una o en el seu zip. Buit: una placa acabada de sortir de fàbrica.",
-		"slot.savedata.name_help": "main_eeprom.bin, rombd_eeprom.bin, nvram.bin o mie_eeprom.bin."
+		"slot.savedata.help": "El que la placa conserva sense corrent, per engegar la màquina amb això: les seves EEPROM i la seva RAM de reserva (la configuració, els rècords i la comptabilitat del joc), i la targeta de Virtual-On (card.bin, la targeta del jugador, la que té a la mà), tal com les escriu Export Save Data, una per una o en el seu zip. Buit: una placa acabada de sortir de fàbrica, i cap targeta.",
+		"slot.savedata.name_help": "main_eeprom.bin, rombd_eeprom.bin, nvram.bin, mie_eeprom.bin o card.bin.",
+		"error.card": "Les dades de partida card.bin tenen %1 bytes, o una targeta que no és sencera: la targeta de Virtual-On té %2 bytes (o els %3 de les dades de les seves pistes), tal com l'escriu Export Save Data.",
+		"error.card_name": "El terminal del joc no accepta el nom de pilot «%1»: fins a 8 caràcters de %2 o espais, i almenys un que no sigui un espai.",
+		"setting.cardName": "Targeta nova",
+		"setting.cardName.about": "Només Virtual-On: si no es dona cap targeta com a dades de partida, el jugador comença amb una targeta nova per a un pilot amb aquest nom, tal com la crea el terminal del joc (fins a 8 lletres majúscules i xifres). Buit: cap targeta a la mà. Forma part de la màquina, així que una pel·lícula necessita el mateix valor."
 	}
 }

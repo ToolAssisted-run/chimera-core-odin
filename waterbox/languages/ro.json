@@ -31,7 +31,11 @@
 		"error.save_name": "Placa nu păstrează date salvate numite „%1”. Datele ei salvate sunt %2: numele pe care le scrie Export Save Data.",
 		"error.save_size": "Datele salvate %1 au %2 octeți, iar placa păstrează %3.",
 		"slot.savedata": "Date salvate",
-		"slot.savedata.help": "Ce păstrează placa fără curent, cu care pornește mașina: memoriile ei EEPROM și RAM-ul de rezervă (setările, recordurile și contabilitatea jocului), așa cum le scrie Export Save Data, unul câte unul sau ca arhiva zip. Gol: o placă nouă, din fabrică.",
-		"slot.savedata.name_help": "main_eeprom.bin, rombd_eeprom.bin, nvram.bin sau mie_eeprom.bin."
+		"slot.savedata.help": "Ce păstrează placa fără curent, cu care pornește mașina: memoriile ei EEPROM și RAM-ul de rezervă (setările, recordurile și contabilitatea jocului) și cardul Virtual-On (card.bin, cardul jucătorului, pe care îl ține în mână), așa cum le scrie Export Save Data, unul câte unul sau ca arhiva zip. Gol: o placă nouă, din fabrică, și niciun card.",
+		"slot.savedata.name_help": "main_eeprom.bin, rombd_eeprom.bin, nvram.bin, mie_eeprom.bin sau card.bin.",
+		"error.card": "Datele salvate card.bin au %1 octeți, sau un card care nu este întreg: cardul Virtual-On are %2 octeți (sau cei %3 ai datelor de pe pistele lui), așa cum îl scrie Export Save Data.",
+		"error.card_name": "Terminalul jocului nu acceptă numele de pilot „%1”: până la 8 caractere din %2 sau spații, dintre care cel puțin unul să nu fie spațiu.",
+		"setting.cardName": "Card nou",
+		"setting.cardName.about": "Doar Virtual-On: când niciun card nu este dat ca date salvate, jucătorul începe cu un card nou pentru un pilot cu acest nume, așa cum îl face terminalul jocului (până la 8 majuscule și cifre). Gol: niciun card în mână. Face parte din mașină, deci un film are nevoie de aceeași valoare."
 	}
 }

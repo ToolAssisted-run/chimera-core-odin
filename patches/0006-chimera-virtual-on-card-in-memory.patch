@@ -1,0 +1,85 @@
+--- a/src/odin/machine/chips/card_reader.hpp
++++ b/src/odin/machine/chips/card_reader.hpp
+@@ -125,6 +125,18 @@
+ 	 * kept in its file; a new card from the stocker in `new_file`, which
+ 	 * is then the player's. False, nothing done, when it cannot be. */
+ 	bool choose(const std::string &card_file);
++	/* CHIMERA: the player's card kept in memory and not in a file: what
++	 * would be read from the card file and written to it is this one card
++	 * (whatever the file's name), so that it is part of the machine and
++	 * its states. set_kept gives it (216 bytes, or the 207 of the tracks'
++	 * data; false, nothing kept, for other sizes or a card not whole);
++	 * kept() is it, empty while there is none. */
++	void keep_in_memory() { m_memory = true; }
++	bool set_kept(std::span<const uint8_t> bytes);
++	std::span<const uint8_t> kept() const
++	{
++		return m_kept_set ? std::span<const uint8_t>(m_kept) : std::span<const uint8_t>();
++	}
+ 	bool insert();
+ 	bool take(const std::string &new_file);
+ 	Where where() const;
+@@ -228,6 +240,11 @@
+ 	uint32_t m_tx_head;
+ 	uint32_t m_tx_count;
+ 
++	/* CHIMERA: keep_in_memory */
++	bool m_memory = false;
++	bool m_kept_set = false;
++	std::array<uint8_t, CARD_SIZE> m_kept{};
++
+ 	FILE *m_log;
+ 	FILE *m_trace;
+ 	std::array<bool, 256> m_cmd_logged;
+--- a/src/odin/machine/chips/card_reader.cpp
++++ b/src/odin/machine/chips/card_reader.cpp
+@@ -706,6 +706,13 @@
+  * copy <file>.bak (write_card) when that one is whole. */
+ bool CardReader::read_card(const std::string &path, std::array<uint8_t, CARD_SIZE> &card) const
+ {
++	/* CHIMERA: the card kept in memory, with no copy of it beside */
++	if (m_memory) {
++		if (!m_kept_set)
++			return false;
++		card = m_kept;
++		return true;
++	}
+ 	const Read read = read_card_file(path, card);
+ 
+ 	if (read == Read::WHOLE)
+@@ -749,9 +756,35 @@
+ /* The card in the reader into a file (write_card) */
+ bool CardReader::save_card(const std::string &path)
+ {
++	/* CHIMERA: into the card kept in memory, as write_card would into the
++	 * file: not a card with a track neither blank nor whole */
++	if (m_memory) {
++		if (!whole_card(m_card))
++			return false;
++		m_kept = m_card;
++		m_kept_set = true;
++		return true;
++	}
+ 	return write_card(path, m_card, m_log);
+ }
+ 
++bool CardReader::set_kept(std::span<const uint8_t> bytes)
++{
++	std::array<uint8_t, CARD_SIZE> card;
++
++	if (bytes.size() == CARD_SIZE)
++		std::copy_n(bytes.begin(), CARD_SIZE, card.begin());
++	else if (bytes.size() == DATA_SIZE)
++		card = card_of(std::span<const uint8_t, DATA_SIZE>(bytes.data(), DATA_SIZE));
++	else
++		return false;
++	if (!whole_card(card))
++		return false;
++	m_kept = card;
++	m_kept_set = true;
++	return true;
++}
++
+ void CardReader::save(CardReaderState &out) const
+ {
+ 	out.card = m_card;

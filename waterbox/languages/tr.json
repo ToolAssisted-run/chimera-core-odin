@@ -11,7 +11,7 @@
 		"slot.romset": "Oyun",
 		"slot.romset.help": "Oyunun MAME seti, MAME adını taşıyan bir .zip veya .7z: braveff.zip, pharrier.zip, swracer.zip, von4.zip, airtrix.zip, sgnascar.zip.",
 		"setting.renderer": "Görüntü Oluşturucu",
-		"setting.renderer.about": "Görüntüyü neyin çizdiği. opengl-hw, Odin'in bu bilgisayarın ekran kartındaki OpenGL görüntü oluşturucusudur ve OpenGL 4.1 veya üstünü gerektirir. none hiçbir şey çizmez. Bu yalnızca görüntüyü değiştirir: makine her iki durumda da aynıdır.",
+		"setting.renderer.about": "Görüntüyü neyin çizdiği. opengl-hw, Odin emülatörünün bu bilgisayarın ekran kartındaki OpenGL görüntü oluşturucusudur ve OpenGL 4.1 veya üstünü gerektirir. none hiçbir şey çizmez. Bu yalnızca görüntüyü değiştirir: makine her iki durumda da aynıdır.",
 		"setting.renderScale": "İç Çözünürlük",
 		"setting.renderScale.about": "3D'nin, kartın 640 x 480 görüntüsünden kaç kat daha ince çizildiği. Bu yalnızca görüntüyü değiştirir.",
 		"setting.cpu": "CPU",
@@ -19,7 +19,7 @@
 		"setting.clockStart": "Açılıştaki Saat",
 		"setting.clockStart.about": "Açılışta kartın saatindeki tarih ve saat. Makinenin bir parçasıdır; bu yüzden bir film aynı değeri gerektirir.",
 		"setting.ioBoard": "G/Ç kartı",
-		"setting.ioBoard.about": "Kontrolleri okuyan JVS G/Ç kartı: Odin'in onu taklidi ya da jvs13551.zip gerektiren kendi programı. Makinenin bir parçasıdır; bu yüzden bir film aynı değeri gerektirir.",
+		"setting.ioBoard.about": "Kontrolleri okuyan JVS G/Ç kartı: Odin emülatöründeki taklidi ya da jvs13551.zip gerektiren kendi programı. Makinenin bir parçasıdır; bu yüzden bir film aynı değeri gerektirir.",
 		"setting.cabinet": "Kabin",
 		"setting.cabinet.about": "Oyunun satıldığı kabin; birden fazla kabinde satılan oyunlar için: minideluxe (Star Wars Racer Arcade), deluxe (NASCAR Arcade). standard olağan olanıdır. Makinenin bir parçasıdır; bu yüzden bir film aynı değeri gerektirir.",
 		"firmware.hikaru_zip": "Hikaru BIOS (hikaru.zip)",
@@ -31,7 +31,11 @@
 		"error.save_name": "Kart \"%1\" adlı bir kayıt verisi tutmaz. Kayıt verisi şunlardır: %2; Export Save Data komutunun yazdığı adlar.",
 		"error.save_size": "%1 kayıt verisi %2 bayt, kart ise %3 bayt tutar.",
 		"slot.savedata": "Kayıt verisi",
-		"slot.savedata.help": "Kartın güç olmadan tuttuğu ve makinenin onunla başlatıldığı şeyler: EEPROM'ları ve yedek RAM'i (oyunun ayarları, rekorları ve muhasebesi), Export Save Data komutunun yazdığı biçimde, tek tek ya da zip olarak. Boş: fabrikadan yeni çıkmış bir kart.",
-		"slot.savedata.name_help": "main_eeprom.bin, rombd_eeprom.bin, nvram.bin veya mie_eeprom.bin."
+		"slot.savedata.help": "Kartın güç olmadan tuttuğu ve makinenin onunla başlatıldığı şeyler: EEPROM'ları ve yedek RAM'i (oyunun ayarları, rekorları ve muhasebesi) ile Virtual-On oyuncu kartı (card.bin, oyuncunun elindeki kendi kartı), Export Save Data komutunun yazdığı biçimde, tek tek ya da zip olarak. Boş: fabrikadan yeni çıkmış bir kart ve oyuncu kartı yok.",
+		"slot.savedata.name_help": "main_eeprom.bin, rombd_eeprom.bin, nvram.bin, mie_eeprom.bin veya card.bin.",
+		"error.card": "card.bin kayıt verisi %1 bayt, ya da eksik bir oyuncu kartı: Virtual-On oyuncu kartı, Export Save Data komutunun yazdığı biçimde %2 bayttır (ya da izlerinin verisi olan %3 bayt).",
+		"error.card_name": "Oyunun terminali '%1' pilot adını kabul etmez: %2 veya boşluklardan en fazla 8 karakter, en az biri boşluk olmamalı.",
+		"setting.cardName": "Yeni oyuncu kartı",
+		"setting.cardName.about": "Yalnızca Virtual-On: kayıt verisi olarak oyuncu kartı verilmezse oyuncu, oyunun terminalinin yaptığı gibi bu adlı bir pilot için yeni bir oyuncu kartıyla başlar (en fazla 8 büyük harf ve rakam). Boş: elde oyuncu kartı yok. Makinenin bir parçasıdır; bu yüzden bir film aynı değeri gerektirir."
 	}
 }

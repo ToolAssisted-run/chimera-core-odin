@@ -1,7 +1,8 @@
 {
 	"_comment": [
 		"Default bindings for the Hikaru's cabinet wiring. They follow MAME's keyboard habits for these boards: 1 and 2 start, 5 and 6 coin, F2 is TEST of the I/O board, 9 is player 1's SERVICE; F1 and 0 are the main board's own Test and Service switches. Player 1's Push 1 to Push 6 are on Z X C A S D and the first pad's face buttons and shoulders; player 2 has the second pad.",
-		"The eight analog channels are bound to the two pads' sticks in order: what a game makes of a channel is the game's (a stick, a wheel, a nozzle), so a person rebinds them per game. The user's own bindings always win."
+		"The eight analog channels are bound to the two pads' sticks in order: what a game makes of a channel is the game's (a stick, a wheel, a nozzle), so a person rebinds them per game. The user's own bindings always win.",
+		"Card is F6, as in Odin: Virtual-On's card in or out of the reader."
 	],
 	"AllTrollers": {
 		"Hikaru Cabinet": {
@@ -33,7 +34,8 @@
 			"P2 Push 3": "J2 B3, X2 X",
 			"P2 Push 4": "J2 B4, X2 Y",
 			"P2 Push 5": "J2 B5, X2 LeftShoulder",
-			"P2 Push 6": "J2 B6, X2 RightShoulder"
+			"P2 Push 6": "J2 B6, X2 RightShoulder",
+			"Card": "F6"
 		}
 	},
 	"AllTrollersAutoFire": {

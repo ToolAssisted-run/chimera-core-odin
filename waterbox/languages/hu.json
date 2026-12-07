@@ -31,7 +31,11 @@
 		"error.save_name": "A kártya nem tárol „%1” nevű mentési adatot. Mentési adatai: %2, vagyis azok a nevek, amelyeket az Export Save Data ír.",
 		"error.save_size": "A(z) %1 mentési adat %2 bájtos, a kártya pedig %3 bájtot tárol.",
 		"slot.savedata": "Mentési adat",
-		"slot.savedata.help": "Amit a kártya áram nélkül is megőriz, és amivel a gép elindul: az EEPROM-jai és a tartalék RAM-ja (a játék beállításai, rekordjai és könyvelése), ahogy az Export Save Data kiírja őket, egyenként vagy zip-ként. Üres: gyárilag új kártya.",
-		"slot.savedata.name_help": "main_eeprom.bin, rombd_eeprom.bin, nvram.bin vagy mie_eeprom.bin."
+		"slot.savedata.help": "Amit a kártya áram nélkül is megőriz, és amivel a gép elindul: az EEPROM-jai és a tartalék RAM-ja (a játék beállításai, rekordjai és könyvelése), valamint a Virtual-On játékoskártyája (card.bin, a játékos saját kártyája, a kezében), ahogy az Export Save Data kiírja őket, egyenként vagy zip-ként. Üres: gyárilag új kártya, játékoskártya nélkül.",
+		"slot.savedata.name_help": "main_eeprom.bin, rombd_eeprom.bin, nvram.bin, mie_eeprom.bin vagy card.bin.",
+		"error.card": "A card.bin mentési adat %1 bájtos, vagy nem teljes játékoskártyát tartalmaz: a Virtual-On játékoskártyája %2 bájtos (vagy a sávjai adatainak %3 bájtja), ahogy az Export Save Data kiírja.",
+		"error.card_name": "A játék terminálja nem fogadja el a(z) „%1” pilótanevet: legfeljebb 8 karakter a következőkből: %2, vagy szóköz, és legalább egy ne legyen szóköz.",
+		"setting.cardName": "Új játékoskártya",
+		"setting.cardName.about": "Csak Virtual-On: ha mentési adatként nincs megadva játékoskártya, a játékos új játékoskártyával indul egy ilyen nevű pilóta számára, ahogy a játék terminálja elkészíti (legfeljebb 8 nagybetű és számjegy). Üres: nincs játékoskártya a kézben. A gép része, ezért egy movie-hoz ugyanaz az érték kell."
 	}
 }

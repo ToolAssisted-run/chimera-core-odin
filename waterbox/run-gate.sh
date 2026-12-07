@@ -25,8 +25,24 @@ work="${ODIN_WORK:-$root/build/gate}"
 teeth=0
 [ "${1:-}" = "--teeth" ] && teeth=1
 
-ok=0 failed=0 skipped=0
+ok=0 failed=0 skipped=0 known=0
 pass() { echo "ok      $1"; ok=$((ok + 1)); }
+# A difference of Odin's own, known and written down in docs/PLAN.md: the
+# test still runs and says what it found, and does not fail the script.
+# Virtual-On's states of Odin's own (which the core does not use) come back
+# with Sound RAM 0 different for 17 frames (owner, 2026-12-07).
+known_odin_state="${ODIN_KNOWN_ODIN_STATE-von4}"
+judge_odin_state() { # judge_odin_state <name> <0 when the two agreed>
+	case " $known_odin_state " in
+	*" $game "*)
+		if [ "$teeth" -eq 0 ] && [ "$2" -ne 0 ]; then
+			echo "known   $1 (differs: a known difference of Odin's own states, docs/PLAN.md)"
+			known=$((known + 1))
+			return
+		fi ;;
+	esac
+	judge "$1" "$2"
+}
 fail() { echo "FAILED  $1"; failed=$((failed + 1)); }
 skip() { echo "SKIP    $1"; skipped=$((skipped + 1)); }
 # a test whose comparison is expected to differ under --teeth
@@ -57,6 +73,11 @@ if [ -z "$roms" ] || [ ! -f "$roms/hikaru.zip" ] || [ ! -f "$roms/mie.zip" ]; th
 	exit
 fi
 
+# ODIN_PARTS: which parts to run (A Odin itself, B the core, C save data,
+# D Virtual-On's card); all by default
+parts="${ODIN_PARTS:-ABCD}"
+has_part() { case "$parts" in *"$1"*) return 0;; esac; return 1; }
+
 for game in $games; do
 	# The controls: the BOOTROM's menus opened with TEST and walked with the
 	# pattern; a game left in its attract mode, given three coins and START,
@@ -79,6 +100,20 @@ for game in $games; do
 	alt_seed=7 alt_clock=946684800 alt_k=$k
 	if [ "$teeth" -eq 1 ]; then alt_seed=8 alt_clock=1262304000 alt_k=$((k - 1)); fi
 
+	# The work dir the core is run in (B, C, D): what the sandbox mounts
+	alt_seedb=7
+	[ "$teeth" -eq 1 ] && alt_seedb=8
+	wd="$work/$game-wd"
+	rm -rf "$wd"; mkdir -p "$wd"
+	for z in hikaru.zip mie.zip; do ln -s "$roms/$z" "$wd/$z"; done
+	if [ "$game" = bootrom ]; then
+		echo '{"romset": ["hikaru.zip"]}' > "$wd/slots"
+	else
+		ln -s "$roms/$game.zip" "$wd/$game.zip"
+		echo "{\"romset\": [\"$game.zip\"]}" > "$wd/slots"
+	fi
+	echo '{"renderer": "none"}' > "$wd/settings"
+	if has_part A; then
 	# ---- A. Odin itself (run-reference): the board and its renderer driven
 	# directly, with Odin's own states ----
 	# The reference run: drawn, the controls of seed 7, a state at frame k
@@ -117,7 +152,7 @@ for game in $games; do
 	range "$work/$game-a.txt" $((k + 1)) $n > "$work/$game-a.r"
 	range "$work/$game-s.txt" $((k + 1)) $n > "$work/$game-s.r"
 	[ -s "$work/$game-s.r" ] && cmp -s "$work/$game-a.r" "$work/$game-s.r"
-	judge "state, another process: $game, loaded at frame $k and run to $n, against the run that saved it, every frame including the picture" $?
+	judge_odin_state "state, another process: $game, loaded at frame $k and run to $n, against the run that saved it, every frame including the picture" $?
 
 	# 5. A state saved and loaded before every frame
 	m=$((k + 300))
@@ -125,7 +160,7 @@ for game in $games; do
 	range "$work/$game-a.txt" $((k + 1)) $m > "$work/$game-a.rr"
 	range "$work/$game-rr.txt" $((k + 1)) $m > "$work/$game-rr.r"
 	[ -s "$work/$game-rr.r" ] && cmp -s "$work/$game-a.rr" "$work/$game-rr.r"
-	judge "state, every frame: $game, frames $((k + 1)) to $m saved and loaded before each, against the straight run" $?
+	judge_odin_state "state, every frame: $game, frames $((k + 1)) to $m saved and loaded before each, against the straight run" $?
 
 	# 6. Taking a state leaves the machine as it was; the RTC's date is pinned
 	run "$work/$game-h1.txt" --frames $k --seed $seed --state-hash $s1 --state-hash $s2 --state-hash $k
@@ -139,20 +174,10 @@ for game in $games; do
 	cmp -s "$work/$game-a60.m" "$work/$game-h1c.m"
 	judge "observed: $game, $k frames with three states taken against none taken (and the renderer off)" $?
 
+	fi
+	if has_part B; then
 	# ---- B. The core: the adapter natively (run-native) against core.wbx
 	# in miniBox's sandbox (run-wbx), and miniBox's states ----
-	wd="$work/$game-wd"
-	rm -rf "$wd"; mkdir -p "$wd"
-	for z in hikaru.zip mie.zip; do ln -s "$roms/$z" "$wd/$z"; done
-	if [ "$game" = bootrom ]; then
-		echo '{"romset": ["hikaru.zip"]}' > "$wd/slots"
-	else
-		ln -s "$roms/$game.zip" "$wd/$game.zip"
-		echo "{\"romset\": [\"$game.zip\"]}" > "$wd/slots"
-	fi
-	echo '{"renderer": "none"}' > "$wd/settings"
-	alt_seedb=7
-	[ "$teeth" -eq 1 ] && alt_seedb=8
 	"$native" "$wd" --frames $nb --seed 7 $in_wire > "$work/$game-n.txt" 2> "$work/$game-n.err" ||
 		fail "$game: run-native did not finish ($(tail -1 "$work/$game-n.err"))"
 	"$runwbx" "$wbx" "$wd" --frames $nb --seed $alt_seedb $in_wire --save "$kb:$work/$game-wbx-$kb.state" \
@@ -189,6 +214,8 @@ for game in $games; do
 	judge "sandbox interpreter: $game, 600 frames, the interpreters in the sandbox against the recompilers natively" $?
 	echo '{"renderer": "none"}' > "$wd/settings"
 
+	fi
+	if has_part C; then
 	# ---- C. The save data: the board's EEPROMs and backup RAM, exported
 	# and given back ----
 	sd="$work/$game-sd"
@@ -240,7 +267,69 @@ for game in $games; do
 			fail "save data, refused: $game, the machine did not start, but not for the name ($(tail -1 "$work/$game-refuse.err"))"
 		fi
 	fi
+	fi
+
+	# ---- D. Virtual-On's card: the card kept in memory, the Card button,
+	# card.bin as save data (only a cabinet with the card reader) ----
+	if [ "$game" = von4 ] && has_part D; then
+		cd_="$work/$game-card"; rm -rf "$cd_"; mkdir -p "$cd_/new" "$cd_/end-n" "$cd_/end-w" "$cd_/back"
+		# A new pilot's card in hand (cardName), three coins and START, the
+		# card into the slot at the VR select (frame 2250, the game reads it
+		# at 2306 and writes it at 2424), a trigger, then nothing: the robot
+		# loses, the game writes the card again and pushes it out at frame
+		# 14948, and the Card button takes it back at 15100.
+		ce=15100 cn=15200
+		card_in="--press 2000:1:3 --press 2040:1:3 --press 2080:1:3 --press 2140:8:5 --press 2250:1:29 --press 2400:6:11"
+		wc="$work/$game-wd-card"; rm -rf "$wc"; cp -r "$wd" "$wc"
+		echo '{"renderer": "none", "cardName": "ODIN"}' > "$wc/settings"
+		"$native" "$wc" --frames 1 --savedata-out "$cd_/new" > /dev/null 2>&1
+		"$native" "$wc" --frames $cn $card_in --press $ce:1:29 --savedata-out "$cd_/end-n" > "$work/$game-cn.txt" 2> "$work/$game-cn.err"
+		take=$ce; [ "$teeth" -eq 1 ] && take=$((ce + 50))
+		"$runwbx" "$wbx" "$wc" --frames $cn $card_in --press $take:1:29 --save "14900:$work/$game-card-14900.state" \
+			--savedata-out "$cd_/end-w" > "$work/$game-cw.txt" 2> "$work/$game-cw.err"
+		frames "$work/$game-cn.txt" 1- > "$work/$game-cn.m"; frames "$work/$game-cw.txt" 1- > "$work/$game-cw.m"
+		[ -s "$work/$game-cn.m" ] && cmp -s "$work/$game-cn.m" "$work/$game-cw.m" && cmp -s "$cd_/end-n/card.bin" "$cd_/end-w/card.bin"
+		judge "card, native against the sandbox: $game, $cn frames with the card put in, written by the game, pushed out and taken back, every frame and card.bin" $?
+		if grep -q "frame 2250, Card: the card put into the slot" "$work/$game-cw.err" &&
+			grep -q "frame $ce, Card: the card at the slot taken back" "$work/$game-cw.err"; then r=0; else r=1; fi
+		judge "card, the Card button: $game, in at frame 2250 (the slot open) and back at frame $ce (the reader pushed it out)" $r
+		# the game wrote the player's card: it is not the new card any more
+		end="$cd_/end-n/card.bin"; [ "$teeth" -eq 1 ] && end="$cd_/new/card.bin"
+		if [ -s "$cd_/new/card.bin" ] && [ -s "$end" ] && ! cmp -s "$cd_/new/card.bin" "$end"; then r=0; else r=1; fi
+		judge "card, written: $game, card.bin at the end is not the new pilot's card it started as" $r
+		# given back as save data: in hand at the start, exported as given
+		wg="$work/$game-wd-cardgiven"; rm -rf "$wg"; cp -r "$wd" "$wg"
+		src="$cd_/end-n/card.bin"; [ "$teeth" -eq 1 ] && src="$cd_/new/card.bin"
+		cp "$src" "$wg/card.bin"
+		echo '{"romset": ["von4.zip"], "savedata": ["card.bin"]}' > "$wg/slots"
+		"$native" "$wg" --frames 1 --savedata-out "$cd_/back" > /dev/null 2>&1
+		cmp -s "$cd_/end-n/card.bin" "$cd_/back/card.bin"
+		judge "card, given back: $game, card.bin given in the slot savedata, and the board's own at power-on" $?
+		# ...and read by the game: the same controls with the new card and
+		# with the card it wrote part at the read (frame 2306)
+		given="$cd_/end-n/card.bin"; [ "$teeth" -eq 1 ] && given="$cd_/new/card.bin"
+		cp "$given" "$wg/card.bin"
+		"$native" "$wg" --frames 2400 $card_in > "$work/$game-cg.txt" 2>/dev/null
+		head -2400 "$work/$game-cn.m" > "$work/$game-cn2400.m"; frames "$work/$game-cg.txt" 1- > "$work/$game-cg.m"
+		first=$(diff "$work/$game-cn2400.m" "$work/$game-cg.m" | sed -n 's/^< frame \([0-9]*\) .*/\1/p' | head -1)
+		if [ -n "$first" ] && [ "$first" -ge 2250 ]; then r=0; else r=1; fi
+		judge "card, read: $game, the card it wrote against a new one, the same until the card goes in and different from frame ${first:-none}" $r
+		# the card in a state: saved at frame 14900, with the card inside
+		# after the game wrote it, loaded in another process
+		st="$work/$game-card-14900.state"
+		if [ "$teeth" -eq 1 ]; then
+			"$runwbx" "$wbx" "$wc" --frames 14899 $card_in --save "14899:$work/$game-card-alt.state" > /dev/null 2>&1
+			st="$work/$game-card-alt.state"
+		fi
+		mkdir -p "$cd_/end-s"
+		"$runwbx" "$wbx" "$wc" --frames $((cn - 14900)) $card_in --press $ce:1:29 --load "$st" --first 14900 \
+			--savedata-out "$cd_/end-s" > "$work/$game-cs.txt" 2> "$work/$game-cs.err"
+		range "$work/$game-cn.txt" 14901 $cn > "$work/$game-cn.r"; range "$work/$game-cs.txt" 14901 $cn > "$work/$game-cs.r"
+		[ -s "$work/$game-cs.r" ] && cmp -s "$work/$game-cn.r" "$work/$game-cs.r" && cmp -s "$cd_/end-n/card.bin" "$cd_/end-s/card.bin"
+		judge "card, in a state: $game, saved at frame 14900 with the card in the reader, loaded in a new process, taken back at $ce, every frame and card.bin" $?
+	fi
+
 done
 
-echo "$ok ok, $failed failed, $skipped skipped"
+echo "$ok ok, $failed failed, $skipped skipped, $known known"
 [ "$failed" -eq 0 ]

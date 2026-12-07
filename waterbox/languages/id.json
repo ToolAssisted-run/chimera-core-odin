@@ -31,7 +31,11 @@
 		"error.save_name": "Papan tidak menyimpan data save bernama \"%1\". Data save-nya adalah %2: nama yang ditulis Export Save Data.",
 		"error.save_size": "Data save %1 berisi %2 byte, sedangkan papan menyimpan %3.",
 		"slot.savedata": "Data save",
-		"slot.savedata.help": "Apa yang disimpan papan tanpa listrik, untuk memulai mesin: EEPROM dan RAM cadangannya (pengaturan, rekor, dan pembukuan game), seperti yang ditulis Export Save Data, satu per satu atau sebagai zip-nya. Kosong: papan yang baru keluar dari pabrik.",
-		"slot.savedata.name_help": "main_eeprom.bin, rombd_eeprom.bin, nvram.bin, atau mie_eeprom.bin."
+		"slot.savedata.help": "Apa yang disimpan papan tanpa listrik, untuk memulai mesin: EEPROM dan RAM cadangannya (pengaturan, rekor, dan pembukuan game), serta kartu Virtual-On (card.bin, kartu milik pemain, di tangannya), seperti yang ditulis Export Save Data, satu per satu atau sebagai zip-nya. Kosong: papan yang baru keluar dari pabrik, tanpa kartu.",
+		"slot.savedata.name_help": "main_eeprom.bin, rombd_eeprom.bin, nvram.bin, mie_eeprom.bin, atau card.bin.",
+		"error.card": "Data save card.bin berisi %1 byte, atau kartu yang tidak utuh: kartu Virtual-On berukuran %2 byte (atau %3 untuk data trek-treknya), seperti yang ditulis Export Save Data.",
+		"error.card_name": "Terminal game tidak menerima nama pilot '%1': hingga 8 karakter dari %2 atau spasi, setidaknya satu di antaranya bukan spasi.",
+		"setting.cardName": "Kartu baru",
+		"setting.cardName.about": "Hanya Virtual-On: jika tidak ada kartu yang diberikan sebagai data save, pemain mulai dengan kartu baru untuk pilot dengan nama ini, seperti yang dibuat terminal game (hingga 8 huruf kapital dan angka). Kosong: tidak ada kartu di tangan. Ini bagian dari mesin, sehingga movie memerlukan nilai yang sama."
 	}
 }

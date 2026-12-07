@@ -338,3 +338,82 @@ seconds and Star Wars Racer's 3600 took 26 seconds in the VM. The VM's disk
 was checked before and after (C: begins with NTFS, `qemu-img check` found
 no errors, Windows' own scan NoErrorsFound, no disk or file system errors
 logged).
+
+## 2026-12-07 - Virtual-On's card, and the known difference
+
+**Decided** (the owner, 2026-12-07): build Virtual-On's card as planned;
+mark the two tests of Odin's own states for von4 as a known difference of
+Odin's, so the core's test script passes, keeping them running and
+printing; hold the publishing until the card and a test on a real card are
+done.
+
+**The known difference.** `run-gate.sh` still runs both tests of Odin's own
+states for every game. For a game in `ODIN_KNOWN_ODIN_STATE` (default
+`von4`) a difference is printed as `known` with its reason, counted at the
+end ("N known"), and does not fail the script. With `--teeth` the tests
+judge as before. The core's own states (miniBox's) are not affected and
+are tested in part B for every game.
+
+**The card.** Odin keeps the player's card in a file, read when it goes
+into the reader and written on every write and eject. A sandbox keeps no
+file the game writes, so patch 0006 lets the reader keep the card in
+memory instead (`CardReader::keep_in_memory`, `set_kept`, `kept`): the same
+reads and writes, on one card held in the machine's memory, so states
+carry it. The core always keeps it there.
+
+- **The Card button** (the 30th control, `K` in a movie, F6 by default) does
+  what the desktop's F6 does (`waterbox/odin-card.h`, shared with
+  run-reference): at the slot, the card comes back to the player's hand;
+  in the hand, it goes into the slot when the shutter is open.
+- **A card to start with**: `card.bin` in the slot `savedata` (216 bytes,
+  or the 207 of the tracks' data, as Odin reads them), the player's card in
+  hand; or the setting `cardName`, a new pilot's card made as the game's
+  terminal makes it (Odin's `Von4Card`, up to 8 characters of its
+  keyboard). Neither: no card, as a cabinet's player without one.
+- **card.bin is save data**: exported with the board's files once there is
+  a card, the card as the game last wrote it.
+
+**The card flow, played** (von4, a new card "ODIN", three coins and START,
+the card in at frame 2250 at the VR select, a trigger, then nothing): the
+game opens the shutter at 2270, reads the card at 2306 and writes it at
+2424; the robot loses, and at game over the game reads the card at 14836,
+writes it at 14877 and pushes it out at 14948 (Odin's card trace, the
+reader's commands 33, 53 and 80). The Card button at 15100 takes it back,
+and card.bin is no longer the new card it started as.
+
+**The card's tests** (`run-gate.sh` part D, von4 only, `ODIN_PARTS` picks
+parts): native against the sandbox for 15200 frames with the whole flow,
+every frame and card.bin; the Card button's two presses and what they did;
+the card written by the game; card.bin given back and exported as given;
+the card the game wrote read by the game (the run differs from a new
+card's from the frame it goes in); and a sandbox state at frame 14900, the
+card in the reader, loaded in a new process and taken back at 15100.
+`run-frontend.sh` plays the same flow through Chimera and compares
+Chimera's export of card.bin with run-native's.
+
+**Measured, 2026-12-07, round with the card** (jaffanator01, chimera-dev):
+
+| Test script | Result |
+|---|---|
+| `run-gate.sh`, bootrom | 14 ok |
+| `run-gate.sh`, braveff, pharrier, swracer | 14 ok each |
+| `run-gate.sh`, von4 | 18 ok, 2 known (Odin's own states) |
+| `run-gate.sh --teeth`, bootrom | all 13 told apart |
+| `run-gate.sh --teeth`, von4 part D | all 6 card tests told apart |
+| `run-frontend.sh`, four games and the card | 9 ok |
+| Contract tests | all pass |
+
+The card's tests found one test that could not fail ("given back", which
+gave back the same card under `--teeth`); it now gives back the new card
+under `--teeth` and fails as it should. A drawn run shows the game's "VO4
+Pilot License Card Reader" with Pilot Name ODIN and "the player's and the
+VR's data read" after the card goes in.
+
+Windows, 2026-12-07, with this round's package, in the Windows 11 VM on
+jaffanator01 (software drawing only, so nothing is drawn): the bootrom menu
+movie run four ways (plain, again, with a rewind at frame 700, with a state
+every frame) and swracer for 3600 frames all exit 0. All 39 files they
+write (the memory dumps and the save data) are the same, byte for byte, as
+the same runs on Linux. The card was not run on Windows. The VM's disk was
+checked before and after (no errors), and C:\odin-test was emptied at the
+start and at the end of the session.

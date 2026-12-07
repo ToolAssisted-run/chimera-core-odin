@@ -31,7 +31,11 @@
 		"error.save_name": "La carte ne garde aucune donnée de sauvegarde nommée « %1 ». Ses données de sauvegarde sont %2 : les noms qu'écrit Export Save Data.",
 		"error.save_size": "Les données de sauvegarde %1 font %2 octets, et la carte en garde %3.",
 		"slot.savedata": "Données de sauvegarde",
-		"slot.savedata.help": "Ce que la carte garde hors tension, pour démarrer la machine avec : ses EEPROM et sa RAM de secours (les réglages, records et comptes du jeu), telles qu'Export Save Data les écrit, une par une ou dans son zip. Vide : une carte sortie d'usine.",
-		"slot.savedata.name_help": "main_eeprom.bin, rombd_eeprom.bin, nvram.bin ou mie_eeprom.bin."
+		"slot.savedata.help": "Ce que la carte garde hors tension, pour démarrer la machine avec : ses EEPROM et sa RAM de secours (les réglages, records et comptes du jeu), et la carte magnétique de Virtual-On (card.bin, la carte du joueur, qu'il a en main), telles qu'Export Save Data les écrit, une par une ou dans son zip. Vide : une carte sortie d'usine, sans carte magnétique.",
+		"slot.savedata.name_help": "main_eeprom.bin, rombd_eeprom.bin, nvram.bin, mie_eeprom.bin ou card.bin.",
+		"error.card": "Les données de sauvegarde card.bin font %1 octets, ou contiennent une carte magnétique incomplète : la carte magnétique de Virtual-On fait %2 octets (ou les %3 des données de ses pistes), telle qu'Export Save Data l'écrit.",
+		"error.card_name": "Le terminal du jeu n'accepte pas le nom de pilote « %1 » : jusqu'à 8 caractères parmi %2 ou des espaces, dont au moins un qui n'est pas un espace.",
+		"setting.cardName": "Nouvelle carte magnétique",
+		"setting.cardName.about": "Virtual-On seulement : si aucune carte magnétique n'est donnée en données de sauvegarde, le joueur commence avec une nouvelle carte magnétique pour un pilote de ce nom, telle que le terminal du jeu la crée (jusqu'à 8 lettres majuscules et chiffres). Vide : pas de carte magnétique en main. C'est une partie de la machine : un film a donc besoin de la même valeur."
 	}
 }

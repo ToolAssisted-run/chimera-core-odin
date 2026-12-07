@@ -31,7 +31,11 @@
 		"error.save_name": "Kortet sparar inga data som heter \"%1\". Dess sparfiler är %2: namnen som Export Save Data skriver.",
 		"error.save_size": "Sparfilen %1 innehåller %2 byte, och kortet sparar %3.",
 		"slot.savedata": "Sparfil",
-		"slot.savedata.help": "Det som kortet behåller utan ström, att starta maskinen med: dess EEPROM och dess reserv-RAM (spelets inställningar, rekord och bokföring), som Export Save Data skriver dem, en och en eller som dess zip. Tomt: ett kort direkt från fabriken.",
-		"slot.savedata.name_help": "main_eeprom.bin, rombd_eeprom.bin, nvram.bin eller mie_eeprom.bin."
+		"slot.savedata.help": "Det som kortet behåller utan ström, att starta maskinen med: dess EEPROM och dess reserv-RAM (spelets inställningar, rekord och bokföring), och spelarkortet till Virtual-On (card.bin, spelarens kort, i hans hand), som Export Save Data skriver dem, en och en eller som dess zip. Tomt: ett kort direkt från fabriken, och inget spelarkort.",
+		"slot.savedata.name_help": "main_eeprom.bin, rombd_eeprom.bin, nvram.bin, mie_eeprom.bin eller card.bin.",
+		"error.card": "Sparfilen card.bin innehåller %1 byte, eller ett spelarkort som inte är helt: spelarkortet till Virtual-On är %2 byte (eller de %3 med data från dess spår), som Export Save Data skriver det.",
+		"error.card_name": "Spelets terminal godtar inte pilotnamnet '%1': upp till 8 tecken av %2 eller mellanslag, minst ett av dem inte ett mellanslag.",
+		"setting.cardName": "Nytt spelarkort",
+		"setting.cardName.about": "Bara Virtual-On: när inget spelarkort ges som sparfil börjar spelaren med ett nytt spelarkort för en pilot med det här namnet, så som spelets terminal gör det (upp till 8 versaler och siffror). Tomt: inget spelarkort i handen. Den är en del av maskinen, så en film behöver samma värde."
 	}
 }

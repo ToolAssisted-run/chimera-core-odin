@@ -31,7 +31,11 @@
 		"error.save_name": "基板不保存名為 \"%1\" 的存檔資料。它的存檔資料為 %2：這些是「Export Save Data」所寫出的名稱。",
 		"error.save_size": "存檔資料 %1 有 %2 位元組，而基板保存 %3 位元組。",
 		"slot.savedata": "存檔資料",
-		"slot.savedata.help": "基板在斷電後仍保存的內容，用來啟動機器：它的 EEPROM 與備份 RAM（遊戲的設定、紀錄與帳目），依「Export Save Data」寫出的樣子，逐一提供或以其 zip 提供。留空：一塊剛出廠的基板。",
-		"slot.savedata.name_help": "main_eeprom.bin、rombd_eeprom.bin、nvram.bin 或 mie_eeprom.bin。"
+		"slot.savedata.help": "基板在斷電後仍保存的內容，用來啟動機器：它的 EEPROM 與備份 RAM（遊戲的設定、紀錄與帳目），以及 Virtual-On 的卡（card.bin，玩家拿在手上的自己的卡），依「Export Save Data」寫出的樣子，逐一提供或以其 zip 提供。留空：一塊剛出廠的基板，沒有卡。",
+		"slot.savedata.name_help": "main_eeprom.bin、rombd_eeprom.bin、nvram.bin、mie_eeprom.bin 或 card.bin。",
+		"error.card": "存檔資料 card.bin 有 %1 位元組，或是一張不完整的卡：依「Export Save Data」寫出的樣子，Virtual-On 的卡為 %2 位元組（或其磁軌資料的 %3 位元組）。",
+		"error.card_name": "遊戲的終端機不接受駕駛員名稱 '%1'：最多 8 個字元，取自 %2 或空格，且至少有一個不是空格。",
+		"setting.cardName": "新卡",
+		"setting.cardName.about": "僅限 Virtual-On：未以存檔資料提供卡時，玩家手持一張為此名稱的駕駛員新建的卡開始，與遊戲終端機製作的卡相同（最多 8 個大寫字母與數字）。留空：手中沒有卡。它是機器的一部分，因此影片需要相同的數值。"
 	}
 }

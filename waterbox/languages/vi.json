@@ -31,7 +31,11 @@
 		"error.save_name": "Bo mạch không giữ dữ liệu lưu nào tên \"%1\". Dữ liệu lưu của nó là %2: các tên mà Export Save Data ghi ra.",
 		"error.save_size": "Dữ liệu lưu %1 có %2 byte, còn bo mạch giữ %3.",
 		"slot.savedata": "Dữ liệu lưu",
-		"slot.savedata.help": "Những gì bo mạch giữ khi không có điện, dùng để khởi động máy: các EEPROM và RAM dự phòng của nó (cài đặt, kỷ lục và sổ sách của trò chơi), như Export Save Data ghi ra, từng tệp một hoặc dưới dạng tệp zip. Để trống: một bo mạch mới xuất xưởng.",
-		"slot.savedata.name_help": "main_eeprom.bin, rombd_eeprom.bin, nvram.bin hoặc mie_eeprom.bin."
+		"slot.savedata.help": "Những gì bo mạch giữ khi không có điện, dùng để khởi động máy: các EEPROM và RAM dự phòng của nó (cài đặt, kỷ lục và sổ sách của trò chơi), và thẻ của Virtual-On (card.bin, thẻ của người chơi, cầm trong tay), như Export Save Data ghi ra, từng tệp một hoặc dưới dạng tệp zip. Để trống: một bo mạch mới xuất xưởng, và không có thẻ.",
+		"slot.savedata.name_help": "main_eeprom.bin, rombd_eeprom.bin, nvram.bin, mie_eeprom.bin hoặc card.bin.",
+		"error.card": "Dữ liệu lưu card.bin có %1 byte, hoặc là một thẻ không trọn vẹn: thẻ của Virtual-On có %2 byte (hoặc %3 byte dữ liệu trên các rãnh của nó), như Export Save Data ghi ra.",
+		"error.card_name": "Máy đầu cuối của trò chơi không nhận tên phi công '%1': tối đa 8 ký tự trong %2 hoặc dấu cách, ít nhất một ký tự không phải dấu cách.",
+		"setting.cardName": "Thẻ mới",
+		"setting.cardName.about": "Chỉ Virtual-On: khi không có thẻ nào được đưa làm dữ liệu lưu, người chơi bắt đầu với một thẻ mới cho phi công mang tên này, như máy đầu cuối của trò chơi tạo ra (tối đa 8 chữ in hoa và chữ số). Để trống: không có thẻ trong tay. Nó là một phần của máy, nên một bản ghi cần cùng giá trị này."
 	}
 }

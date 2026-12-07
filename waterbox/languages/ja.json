@@ -31,7 +31,11 @@
 		"error.save_name": "基板は \"%1\" という名前のセーブデータを持っていません。セーブデータは %2 です。これは「Export Save Data」が書き出す名前です。",
 		"error.save_size": "セーブデータ %1 は %2 バイトですが、基板が持つのは %3 バイトです。",
 		"slot.savedata": "セーブデータ",
-		"slot.savedata.help": "電源がなくても基板が保持しているもので、機械はこれで始まります。EEPROM とバックアップ RAM（ゲームの設定、記録、帳簿）で、「Export Save Data」が書き出すとおり、1 つずつ、またはその zip で渡します。空の場合: 工場出荷時の基板です。",
-		"slot.savedata.name_help": "main_eeprom.bin、rombd_eeprom.bin、nvram.bin、mie_eeprom.bin のいずれか。"
+		"slot.savedata.help": "電源がなくても基板が保持しているもので、機械はこれで始まります。EEPROM とバックアップ RAM（ゲームの設定、記録、帳簿）、そして Virtual-On のカード（card.bin、プレイヤーが手に持つ自分のカード）で、「Export Save Data」が書き出すとおり、1 つずつ、またはその zip で渡します。空の場合: 工場出荷時の基板で、カードはありません。",
+		"slot.savedata.name_help": "main_eeprom.bin、rombd_eeprom.bin、nvram.bin、mie_eeprom.bin、card.bin のいずれか。",
+		"error.card": "セーブデータ card.bin は %1 バイトか、完全ではないカードです。Virtual-On のカードは、「Export Save Data」が書き出すとおり %2 バイト（またはトラックのデータの %3 バイト）です。",
+		"error.card_name": "ゲームの端末は、パイロット名 '%1' を受け付けません: %2 または空白で最大 8 文字、そのうち 1 文字は空白以外である必要があります。",
+		"setting.cardName": "新しいカード",
+		"setting.cardName.about": "Virtual-On のみ: セーブデータとしてカードが渡されないとき、プレイヤーはこの名前のパイロット用の新しいカードを持って始めます。ゲームの端末が作るのと同じカードです（大文字と数字で最大 8 文字）。空の場合: 手にカードはありません。機械の一部なので、ムービーには同じ値が必要です。"
 	}
 }

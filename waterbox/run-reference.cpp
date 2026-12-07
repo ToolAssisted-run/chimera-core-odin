@@ -30,6 +30,10 @@
  * --axis       an analog channel held: <frame>:<count>:<channel>:<0 to 65535>
  * --play       the pattern of --seed from that frame on, without TEST and
  *              SERVICE (a game played, not its menus)
+ * --card       the player's card in hand at the start (Virtual-On), or
+ * --new-card   a new pilot's card of that name, as the game's terminal makes it;
+ * --card-out   the card kept at the end, to a file; --press <f>:1:card is
+ *              the Card button (odin-card.h)
  * --ppm        the picture of that frame as a PPM file
  * --state-hash a hash of the whole state (without the renderer's
  *              pictures) after that frame, as a line "state <n> <hash>"
@@ -69,6 +73,8 @@
 #include "odin/machine/boards/hikaru/hikaru_host.hpp"
 #include "odin/machine/chips/aica/aica.hpp"
 #include "odin/machine/core/state_file.hpp"
+#include "odin-card.h"
+#include "odin/machine/chips/von4_card.hpp"
 
 extern "C" const char chimera_odin_games_json[];
 
@@ -324,6 +330,7 @@ struct Press {
 	int player = -1;	/* 0, 1; -1: the cabinet's */
 	uint16_t mask = 0;	/* the player's word, or 0x80 of the system byte (TEST) */
 	int coin = -1;
+	bool card = false;	/* the Card button: Virtual-On's card in or out */
 	int analog = -1;
 	uint16_t level = 0;
 };
@@ -340,6 +347,10 @@ control_of(const std::string &name, Press &pr)
 
 	if (name == "coin1" || name == "coin2") {
 		pr.coin = name[4] - '1';
+		return true;
+	}
+	if (name == "card") {
+		pr.card = true;
 		return true;
 	}
 	if (name == "test") {
@@ -386,6 +397,8 @@ main(int argc, char **argv)
 	std::vector<Press> presses;
 	unsigned play = 0;
 	bool domains = false;
+	std::string card_in, card_out;	/* the player's card given, and kept at the end */
+	std::string card_name;	/* --new-card: a new pilot's card in hand */
 
 	for (int i = 1; i < argc; i++) {
 		const std::string a = argv[i];
@@ -444,6 +457,12 @@ main(int argc, char **argv)
 			if (std::sscanf(v.c_str(), "%u:%u:%31s", &pr.first, &pr.count, name) != 3 || !control_of(name, pr))
 				usage();
 			presses.push_back(pr);
+		} else if (a == "--card") {
+			card_in = value();
+		} else if (a == "--new-card") {
+			card_name = value();
+		} else if (a == "--card-out") {
+			card_out = value();
 		} else if (a == "--domains") {
 			domains = true;
 		} else if (a == "--play") {
@@ -514,6 +533,30 @@ main(int argc, char **argv)
 	board->set_screen(&screen);
 	board->set_panel(&panel);
 	board->keep_in(SaveFolder());
+	/* Virtual-On's card kept in memory, as the core keeps it (patch 0006) */
+	if (CardReader *const reader = board->card_reader()) {
+		reader->keep_in_memory();
+		if (!card_in.empty()) {
+			std::ifstream in(card_in, std::ios::binary);
+			const std::vector<uint8_t> bytes((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+
+			if (!reader->set_kept(bytes)) {
+				std::fprintf(stderr, "run-reference: '%s' is not a card\n", card_in.c_str());
+				return 1;
+			}
+			reader->choose("card");
+		} else if (!card_name.empty()) {
+			const Von4Card maker(board->program());
+			const auto card = maker.valid() ? maker.make(card_name) : std::nullopt;
+
+			if (!card) {
+				std::fprintf(stderr, "run-reference: no card for the pilot '%s'\n", card_name.c_str());
+				return 1;
+			}
+			reader->set_kept(*card);
+			reader->choose("card");
+		}
+	}
 	board->reset();
 	if (!load.empty() && !board->load_state(load)) {
 		std::fprintf(stderr, "run-reference: the state '%s' did not load\n", load.c_str());
@@ -546,7 +589,10 @@ main(int argc, char **argv)
 		for (const Press &pr : presses) {
 			if (n < pr.first || n >= pr.first + pr.count)
 				continue;
-			if (pr.coin >= 0) {
+			if (pr.card) {
+				if (n == pr.first && board->card_reader())
+					std::fprintf(stderr, "run-reference: frame %u, Card: %s\n", n, odin_card_press(*board->card_reader()));
+			} else if (pr.coin >= 0) {
 				if (n == pr.first)
 					panel.coin_due[pr.coin] = true;
 			} else if (pr.analog >= 0) {
@@ -625,5 +671,13 @@ main(int argc, char **argv)
 		}
 	}
 	std::remove(temp.c_str());
+	if (!card_out.empty() && board->card_reader() && !board->card_reader()->kept().empty()) {
+		const std::span<const uint8_t> kept = board->card_reader()->kept();
+		std::FILE *const f = std::fopen(card_out.c_str(), "wb");
+
+		if (!f || std::fwrite(kept.data(), 1, kept.size(), f) != kept.size())
+			return 1;
+		std::fclose(f);
+	}
 	return 0;
 }

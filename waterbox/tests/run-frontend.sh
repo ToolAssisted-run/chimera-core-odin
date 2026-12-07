@@ -60,14 +60,14 @@ export ALSOFT_DRIVERS=null CHIMERA_CORES_DIR="$chimera_root/build/Cores" CHIMERA
 # The movie: TEST of the I/O board held at frames 400 to 420 (the BOOTROM
 # then opens its SYSTEM MENU), SERVICE of player 1 at 600 to 605 and 700 to
 # 705 (the cursor moves twice). A line is the console's group (the eight
-# axes, then Test, Board Test, Board Service, Coin 1, Coin 2) and each
+# axes, then Test, Board Test, Board Service, Coin 1, Coin 2, Card) and each
 # player's twelve buttons.
 python3 - "$frames" > "$work/menu.txt" <<'PY'
 import sys
 for n in range(1, int(sys.argv[1]) + 1):
     t = "T" if 400 <= n <= 420 else "."
     s = "s" if 600 <= n < 606 or 700 <= n < 706 else "."
-    print("|%s%s....|.%s..........|............|" % ("    0," * 8, t, s))
+    print("|%s%s.....|.%s..........|............|" % ("    0," * 8, t, s))
 PY
 
 fw=(--firmware "hikaru.zip=$roms/hikaru.zip" --firmware "mie.zip=$roms/mie.zip")
@@ -148,7 +148,7 @@ for n in range(1, int(sys.argv[1]) + 1):
     coin = "C" if n in (2000, 2040, 2080) else "."
     start = "S" if 2140 <= n < 2148 or (n >= 2400 and (n - 2400) % 120 >= 60 and (n - 2400) % 120 < 66) else "."
     push = "1" if n >= 2400 and (n - 2400) % 120 < 6 else "."
-    print("|%s...%s.|%s.....%s.....|............|" % ("    0," * 8, coin, start, push))
+    print("|%s...%s..|%s.....%s.....|............|" % ("    0," * 8, coin, start, push))
 PY
 gpress="--press 2000:1:3 --press 2040:1:3 --press 2080:1:3 --press 2140:8:5"
 for f in $(seq 2400 120 "$gframes"); do gpress="$gpress --press $f:6:11 --press $((f + 60)):6:5"; done
@@ -179,6 +179,45 @@ for game in ${ODIN_GAMES:-}; do
 		report "game:$game" FAIL "Master RAM differs from run-native's"
 	fi
 done
+
+# Virtual-On's card through Chimera (chimera-run, the engine the window
+# uses): a project with a new pilot's card (cardName) and a movie that puts
+# the card in at frame 2250 and takes it back at 15100, after the game over
+# pushed it out; Chimera's export of card.bin against run-native's
+case " ${ODIN_GAMES:-} " in *" von4 "*)
+	if [ -f "$roms/von4.zip" ]; then
+		python3 - > "$work/card.txt" <<'PY'
+for n in range(1, 15201):
+    coin = "C" if n in (2000, 2040, 2080) else "."
+    card = "K" if n in (2250, 15100) else "."
+    start = "S" if 2140 <= n < 2148 else "."
+    push = "1" if 2400 <= n < 2406 else "."
+    print("|%s...%s.%s|%s.....%s.....|............|" % ("    0," * 8, coin, card, start, push))
+PY
+		wd="$work/native.card"; mkdir -p "$wd" "$work/card-native" "$work/card-chimera"
+		ln -sf "$roms/hikaru.zip" "$roms/mie.zip" "$roms/von4.zip" "$wd/"
+		echo '{"romset": ["von4.zip"]}' > "$wd/slots"
+		echo '{"renderer": "none", "cardName": "ODIN"}' > "$wd/settings"
+		"$rn" "$wd" --frames 15200 --press 2000:1:3 --press 2040:1:3 --press 2080:1:3 --press 2140:8:5 \
+			--press 2250:1:29 --press 2400:6:11 --press 15100:1:29 --savedata-out "$work/card-native" > /dev/null 2>&1
+		ln -sf "$roms/von4.zip" "$work/von4.zip"
+		"$crun" --new-project "$work/card.chimeraProject" "$package" "$work/von4.zip" "$work/card.txt" \
+			--settings '{"cardName": "ODIN"}' "${fw[@]}" > "$work/card.make.log" 2>&1
+		"$crun" --project "$work/card.chimeraProject" "$package" --files "$work" "${fw[@]}" \
+			--export-savedata "$work/card-chimera" > "$work/card.log" 2>&1
+		if [ ! -s "$work/card-native/card.bin" ]; then
+			report "card" FAIL "run-native kept no card"
+		elif ! grep -q "Card: the card at the slot taken back" "$work/card.log"; then
+			report "card" FAIL "the card was not taken back through Chimera (build/frontend/card.log)"
+		elif cmp -s "$work/card-native/card.bin" "$work/card-chimera/card.bin"; then
+			report "card" PASS "15200 frames: the card put in, written, pushed out and taken back; Chimera's card.bin is run-native's"
+		else
+			report "card" FAIL "Chimera's card.bin differs from run-native's"
+		fi
+	else
+		report "card" SKIP "no von4.zip in ODIN_ROMS"
+	fi ;;
+esac
 
 printf 'out=%s\nmeta=%s\n' "$work/keys.controls.json" "$work/keys.meta.txt" > "$work/keys.job"
 ( cd "$chimera_root" && MINIHAWK_JOB="$work/keys.job" timeout 900 "$chimera_exe" --headless \

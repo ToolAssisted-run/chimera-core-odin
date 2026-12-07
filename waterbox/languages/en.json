@@ -31,7 +31,11 @@
 		"error.save_name": "The board keeps no save data called \"%1\". Its save data is %2: the names Export Save Data writes.",
 		"error.save_size": "The save data %1 holds %2 bytes, and the board keeps %3.",
 		"slot.savedata": "Save data",
-		"slot.savedata.help": "What the board keeps without power, to start the machine with: its EEPROMs and its backup RAM (the game's settings, records and bookkeeping), as Export Save Data writes them, one by one or as its zip. Empty: a board fresh from the factory.",
-		"slot.savedata.name_help": "main_eeprom.bin, rombd_eeprom.bin, nvram.bin or mie_eeprom.bin."
+		"slot.savedata.help": "What the board keeps without power, to start the machine with: its EEPROMs and its backup RAM (the game's settings, records and bookkeeping), and Virtual-On's card (card.bin, the player's card, in their hand), as Export Save Data writes them, one by one or as its zip. Empty: a board fresh from the factory, and no card.",
+		"slot.savedata.name_help": "main_eeprom.bin, rombd_eeprom.bin, nvram.bin, mie_eeprom.bin or card.bin.",
+		"error.card": "The save data card.bin holds %1 bytes, or a card that is not whole: Virtual-On's card is %2 bytes (or the %3 of its tracks' data), as Export Save Data writes it.",
+		"error.card_name": "The game's terminal does not take the pilot name '%1': up to 8 characters of %2 or spaces, one of them not a space.",
+		"setting.cardName": "New card",
+		"setting.cardName.about": "Virtual-On only: with no card given as save data, the player starts with a new card for a pilot of this name, as the game's terminal makes it (up to 8 capital letters and digits). Empty: no card in hand. It is part of the machine, so a movie needs the same value."
 	}
 }

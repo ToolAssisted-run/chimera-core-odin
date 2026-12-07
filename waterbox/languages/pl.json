@@ -31,7 +31,11 @@
 		"error.save_name": "Płyta nie przechowuje danych zapisu o nazwie „%1”. Jej dane zapisu to %2: nazwy, które zapisuje Export Save Data.",
 		"error.save_size": "Dane zapisu %1 mają %2 bajtów, a płyta przechowuje %3.",
 		"slot.savedata": "Dane zapisu",
-		"slot.savedata.help": "To, co płyta przechowuje bez zasilania i z czym uruchamia się maszyna: jej pamięci EEPROM i podtrzymywana RAM (ustawienia, rekordy i księgowość gry), tak jak zapisuje je Export Save Data, pojedynczo lub jako ich zip. Puste: płyta prosto z fabryki.",
-		"slot.savedata.name_help": "main_eeprom.bin, rombd_eeprom.bin, nvram.bin lub mie_eeprom.bin."
+		"slot.savedata.help": "To, co płyta przechowuje bez zasilania i z czym uruchamia się maszyna: jej pamięci EEPROM i podtrzymywana RAM (ustawienia, rekordy i księgowość gry) oraz karta Virtual-On (card.bin, karta gracza, którą trzyma w ręce), tak jak zapisuje je Export Save Data, pojedynczo lub jako ich zip. Puste: płyta prosto z fabryki i brak karty.",
+		"slot.savedata.name_help": "main_eeprom.bin, rombd_eeprom.bin, nvram.bin, mie_eeprom.bin lub card.bin.",
+		"error.card": "Dane zapisu card.bin mają %1 bajtów albo niepełną kartę: karta Virtual-On ma %2 bajtów (lub %3 z danymi jej ścieżek), tak jak zapisuje ją Export Save Data.",
+		"error.card_name": "Terminal gry nie przyjmuje nazwy pilota „%1”: do 8 znaków spośród %2 lub spacji, z których co najmniej jeden nie jest spacją.",
+		"setting.cardName": "Nowa karta",
+		"setting.cardName.about": "Tylko Virtual-On: gdy żadna karta nie jest podana jako dane zapisu, gracz zaczyna z nową kartą dla pilota o tej nazwie, taką, jaką tworzy terminal gry (do 8 wielkich liter i cyfr). Puste: brak karty w ręce. To część maszyny, więc film potrzebuje tej samej wartości."
 	}
 }

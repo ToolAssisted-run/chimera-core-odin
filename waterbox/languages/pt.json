@@ -31,7 +31,11 @@
 		"error.save_name": "A placa não guarda dados salvos chamados \"%1\". Os dados salvos dela são %2: os nomes que Export Save Data grava.",
 		"error.save_size": "Os dados salvos %1 têm %2 bytes, e a placa guarda %3.",
 		"slot.savedata": "Dados salvos",
-		"slot.savedata.help": "O que a placa guarda sem energia, para iniciar a máquina com isso: suas EEPROMs e sua RAM de backup (as configurações, os recordes e a contabilidade do jogo), como Export Save Data os grava, um por um ou no zip. Vazio: uma placa nova de fábrica.",
-		"slot.savedata.name_help": "main_eeprom.bin, rombd_eeprom.bin, nvram.bin ou mie_eeprom.bin."
+		"slot.savedata.help": "O que a placa guarda sem energia, para iniciar a máquina com isso: suas EEPROMs e sua RAM de backup (as configurações, os recordes e a contabilidade do jogo), e o cartão do Virtual-On (card.bin, o cartão do jogador, que ele tem na mão), como Export Save Data os grava, um por um ou no zip. Vazio: uma placa nova de fábrica, e nenhum cartão.",
+		"slot.savedata.name_help": "main_eeprom.bin, rombd_eeprom.bin, nvram.bin, mie_eeprom.bin ou card.bin.",
+		"error.card": "Os dados salvos card.bin têm %1 bytes, ou um cartão que não está inteiro: o cartão do Virtual-On tem %2 bytes (ou os %3 dos dados das suas trilhas), como Export Save Data o grava.",
+		"error.card_name": "O terminal do jogo não aceita o nome de piloto '%1': até 8 caracteres de %2 ou espaços, pelo menos um deles diferente de espaço.",
+		"setting.cardName": "Cartão novo",
+		"setting.cardName.about": "Só Virtual-On: sem nenhum cartão dado como dados salvos, o jogador começa com um cartão novo para um piloto com este nome, como o terminal do jogo o cria (até 8 letras maiúsculas e dígitos). Vazio: nenhum cartão na mão. Faz parte da máquina, então um filme precisa do mesmo valor."
 	}
 }

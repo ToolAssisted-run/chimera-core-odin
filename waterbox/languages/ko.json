@@ -11,7 +11,7 @@
 		"slot.romset": "게임",
 		"slot.romset.help": "게임의 MAME 세트로, MAME 이름으로 된 .zip 또는 .7z입니다: braveff.zip, pharrier.zip, swracer.zip, von4.zip, airtrix.zip, sgnascar.zip.",
 		"setting.renderer": "렌더러",
-		"setting.renderer.about": "무엇이 화면을 그리는지입니다. opengl-hw는 이 컴퓨터의 그래픽 카드에서 그리는 Odin의 OpenGL 렌더러이며, OpenGL 4.1 이상이 필요합니다. none은 아무것도 그리지 않습니다. 화면만 바꿉니다: 어느 쪽이든 기계는 같습니다.",
+		"setting.renderer.about": "무엇이 화면을 그리는지입니다. opengl-hw는 이 컴퓨터의 그래픽 카드에서 그리는 Odin 에뮬레이터의 OpenGL 렌더러이며, OpenGL 4.1 이상이 필요합니다. none은 아무것도 그리지 않습니다. 화면만 바꿉니다: 어느 쪽이든 기계는 같습니다.",
 		"setting.renderScale": "내부 해상도",
 		"setting.renderScale.about": "보드의 640 x 480보다 몇 배 더 세밀하게 3D를 그리는지입니다. 화면만 바꿉니다.",
 		"setting.cpu": "CPU",
@@ -19,7 +19,7 @@
 		"setting.clockStart": "전원 켤 때의 시계",
 		"setting.clockStart.about": "전원을 켤 때 보드 시계의 날짜와 시각입니다. 기계의 일부이므로, 무비에는 같은 값이 필요합니다.",
 		"setting.ioBoard": "I/O 보드",
-		"setting.ioBoard.about": "조작을 읽는 JVS I/O 보드입니다: Odin이 흉내 낸 것, 또는 jvs13551.zip이 필요한 자체 프로그램입니다. 기계의 일부이므로, 무비에는 같은 값이 필요합니다.",
+		"setting.ioBoard.about": "조작을 읽는 JVS I/O 보드입니다: Odin 에뮬레이터가 흉내 낸 것, 또는 jvs13551.zip이 필요한 자체 프로그램입니다. 기계의 일부이므로, 무비에는 같은 값이 필요합니다.",
 		"setting.cabinet": "캐비닛",
 		"setting.cabinet.about": "게임이 판매된 캐비닛으로, 여러 캐비닛으로 판매된 게임에 해당합니다: Star Wars Racer Arcade의 minideluxe, NASCAR Arcade의 deluxe. standard는 일반 캐비닛입니다. 기계의 일부이므로, 무비에는 같은 값이 필요합니다.",
 		"firmware.hikaru_zip": "Hikaru BIOS (hikaru.zip)",
@@ -31,7 +31,11 @@
 		"error.save_name": "보드에는 \"%1\"이라는 세이브 데이터가 없습니다. 보드의 세이브 데이터는 %2이며, Export Save Data가 쓰는 이름입니다.",
 		"error.save_size": "세이브 데이터 %1은(는) %2바이트이고, 보드는 %3바이트를 가집니다.",
 		"slot.savedata": "세이브 데이터",
-		"slot.savedata.help": "전원 없이도 보드가 간직하는 것으로, 기계를 이것으로 시작합니다: EEPROM과 백업 RAM(게임의 설정, 기록, 장부)이며, Export Save Data가 쓰는 그대로 하나씩 또는 zip으로 넣습니다. 비어 있으면: 공장에서 갓 나온 보드입니다.",
-		"slot.savedata.name_help": "main_eeprom.bin, rombd_eeprom.bin, nvram.bin 또는 mie_eeprom.bin."
+		"slot.savedata.help": "전원 없이도 보드가 간직하는 것으로, 기계를 이것으로 시작합니다: EEPROM과 백업 RAM(게임의 설정, 기록, 장부), 그리고 Virtual-On의 카드(card.bin, 플레이어가 손에 든 자기 카드)이며, Export Save Data가 쓰는 그대로 하나씩 또는 zip으로 넣습니다. 비어 있으면: 공장에서 갓 나온 보드이고, 카드는 없습니다.",
+		"slot.savedata.name_help": "main_eeprom.bin, rombd_eeprom.bin, nvram.bin, mie_eeprom.bin 또는 card.bin.",
+		"error.card": "세이브 데이터 card.bin은 %1바이트이거나 온전하지 않은 카드입니다: Virtual-On의 카드는 Export Save Data가 쓰는 그대로 %2바이트(또는 트랙 데이터의 %3바이트)입니다.",
+		"error.card_name": "게임의 단말기는 파일럿 이름 '%1'을(를) 받지 않습니다: %2 또는 공백으로 최대 8자이며, 그중 하나는 공백이 아니어야 합니다.",
+		"setting.cardName": "새 카드",
+		"setting.cardName.about": "Virtual-On 전용: 세이브 데이터로 카드를 주지 않으면, 플레이어는 이 이름의 파일럿을 위한 새 카드를 들고 시작합니다. 게임의 단말기가 만드는 그대로입니다(대문자와 숫자로 최대 8자). 비어 있으면: 손에 카드가 없습니다. 기계의 일부이므로, 무비에는 같은 값이 필요합니다."
 	}
 }

@@ -53,8 +53,10 @@
 #include "odin/machine/boards/hikaru/hikaru.hpp"
 #include "odin/machine/boards/hikaru/hikaru_host.hpp"
 #include "odin/machine/chips/aica/aica.hpp"
+#include "odin/machine/chips/von4_card.hpp"
 
 #include "gl-bridge.h"	/* miniBox source/gl: the GPU bridge's contract */
+#include "odin-card.h"
 #include "odin-core.h"
 
 extern "C" const char chimera_odin_games_json[];
@@ -178,6 +180,7 @@ unsigned g_scale = 1;
 int32_t g_buttons[ODIN_BUTTONS];
 int32_t g_axes[ODIN_AXES];
 bool g_coin_was[2];
+bool g_card_was;
 std::vector<JvsSwitch> g_grounded;
 
 /* The picture handed to the frontend, BGRA, top line first */
@@ -377,6 +380,16 @@ apply_inputs()
 		g_coin_was[slot] = now;
 	}
 	g_panel.now = in;
+
+	/* The Card button, at the press: the card in or out (odin-card.h) */
+	const bool card = g_buttons[ODIN_BTN_CARD] != 0;
+	if (card && !g_card_was) {
+		if (CardReader *const reader = g_board->card_reader())
+			std::fprintf(stderr, "odin: frame %u, Card: %s\n", g_board->frame() + 1, odin_card_press(*reader));
+		else
+			std::fprintf(stderr, "odin: frame %u, Card: this cabinet has no card reader\n", g_board->frame() + 1);
+	}
+	g_card_was = card;
 }
 
 /* The renderer's picture into g_video, BGRA and top line first */
@@ -430,12 +443,32 @@ bool
 seed_save_data()
 {
 	const int count = wbx_slot_count("savedata");
+	CardReader *const reader = g_board->card_reader();
 
+	/* Virtual-On's card is kept in the machine's memory, not in a file */
+	if (reader)
+		reader->keep_in_memory();
 	for (int i = 0; i < count; i++) {
 		char name[512];
 
 		if (!wbx_slot_name("savedata", i, name, sizeof(name)))
 			continue;
+		if (!std::strcmp(name, "card.bin") && reader) {
+			std::FILE *const f = std::fopen(name, "rb");
+			std::vector<uint8_t> data(CardReader::CARD_SIZE + 1);
+			const size_t n = f ? std::fread(data.data(), 1, data.size(), f) : 0;
+			if (f)
+				std::fclose(f);
+			data.resize(n);
+			if (!reader->set_kept(data)) {
+				fail("error.card" TEXT_ARG "%zu" TEXT_ARG "%u" TEXT_ARG "%u", n, CardReader::CARD_SIZE, CardReader::DATA_SIZE);
+				return false;
+			}
+			/* the player's card, in their hand */
+			reader->choose("card");
+			std::fprintf(stderr, "odin: save data card.bin: the player's card, in hand\n");
+			continue;
+		}
 		bool known = false;
 		for (const auto &[kept, bytes] : g_board->chimera_kept()) {
 			if (save_name(kept) != name)
@@ -457,14 +490,31 @@ seed_save_data()
 			std::string names;
 			for (const auto &[kept, bytes] : g_board->chimera_kept())
 				names += (names.empty() ? "" : ", ") + save_name(kept);
+			if (reader)
+				names += ", card.bin";
 			fail("error.save_name" TEXT_ARG "%s" TEXT_ARG "%s", name, names.c_str());
 			return false;
 		}
 	}
+	/* No card given: a new pilot's card made as the game's terminal makes
+	 * it (Odin's Von4Card), when the setting cardName names a pilot */
+	const std::string pilot = setting_text("cardName", "");
+	if (reader && reader->kept().empty() && !pilot.empty()) {
+		const Von4Card maker(g_board->program());
+		const std::optional<std::array<uint8_t, CardReader::CARD_SIZE>> card = maker.valid() ? maker.make(pilot) : std::nullopt;
+
+		if (!card) {
+			fail("error.card_name" TEXT_ARG "%s" TEXT_ARG "%s", pilot.c_str(), maker.valid() ? maker.keys().c_str() : "");
+			return false;
+		}
+		reader->set_kept(*card);
+		reader->choose("card");
+		std::fprintf(stderr, "odin: a new card for the pilot '%s', in hand\n", pilot.c_str());
+	}
 	return true;
 }
 
-std::vector<std::pair<std::string, std::span<uint8_t>>> g_save_list;
+std::vector<std::pair<std::string, std::span<const uint8_t>>> g_save_list;
 
 } /* namespace */
 
@@ -707,6 +757,9 @@ ECL_EXPORT int32_t GetSaveDataFileCount(void)
 	if (g_board)
 		for (const auto &[kept, bytes] : g_board->chimera_kept())
 			g_save_list.emplace_back(save_name(kept), bytes);
+	/* Virtual-On's card, the player's, once there is one */
+	if (g_board && g_board->card_reader() && !g_board->card_reader()->kept().empty())
+		g_save_list.emplace_back("card.bin", g_board->card_reader()->kept());
 	return static_cast<int32_t>(g_save_list.size());
 }
 ECL_EXPORT const char *GetSaveDataFileName(int32_t i)

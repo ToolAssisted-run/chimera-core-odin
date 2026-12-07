@@ -31,7 +31,11 @@
 		"error.save_name": "Pladen gemmer ingen savedata ved navn \"%1\". Dens savedata er %2: navnene som Export Save Data skriver.",
 		"error.save_size": "Savedataene %1 fylder %2 byte, og pladen gemmer %3.",
 		"slot.savedata": "Savedata",
-		"slot.savedata.help": "Det, pladen beholder uden strøm, som maskinen startes med: dens EEPROM'er og dens backup-RAM (spillets indstillinger, rekorder og regnskab), som Export Save Data skriver dem, én ad gangen eller som dens zip. Tom: en plade direkte fra fabrikken.",
-		"slot.savedata.name_help": "main_eeprom.bin, rombd_eeprom.bin, nvram.bin eller mie_eeprom.bin."
+		"slot.savedata.help": "Det, pladen beholder uden strøm, som maskinen startes med: dens EEPROM'er og dens backup-RAM (spillets indstillinger, rekorder og regnskab) og Virtual-On-kortet (card.bin, spillerens kort, som spilleren har i hånden), som Export Save Data skriver dem, én ad gangen eller som dens zip. Tom: en plade direkte fra fabrikken, og intet kort.",
+		"slot.savedata.name_help": "main_eeprom.bin, rombd_eeprom.bin, nvram.bin, mie_eeprom.bin eller card.bin.",
+		"error.card": "Savedataene card.bin fylder %1 byte, eller et kort, der ikke er helt: Virtual-On-kortet er på %2 byte (eller de %3 med data fra dets spor), som Export Save Data skriver det.",
+		"error.card_name": "Spillets terminal tager ikke pilotnavnet '%1': op til 8 tegn af %2 eller mellemrum, hvoraf mindst ét ikke er et mellemrum.",
+		"setting.cardName": "Nyt kort",
+		"setting.cardName.about": "Kun Virtual-On: når der ikke er givet noget kort som savedata, starter spilleren med et nyt kort til en pilot med dette navn, som spillets terminal laver det (op til 8 store bogstaver og cifre). Tom: intet kort i hånden. Den er en del af maskinen, så en film skal have samme værdi."
 	}
 }

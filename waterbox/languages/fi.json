@@ -31,7 +31,11 @@
 		"error.save_name": "Kortti ei säilytä tallennustietoa nimeltä \"%1\". Sen tallennustiedot ovat %2: nimet, jotka Export Save Data kirjoittaa.",
 		"error.save_size": "Tallennustiedossa %1 on %2 tavua, ja kortti säilyttää %3.",
 		"slot.savedata": "Tallennustiedot",
-		"slot.savedata.help": "Mitä kortti säilyttää ilman virtaa ja millä kone käynnistetään: sen EEPROMit ja varmuus-RAM (pelin asetukset, ennätykset ja kirjanpito) sellaisina kuin Export Save Data ne kirjoittaa, yksitellen tai zip-tiedostona. Tyhjä: kortti suoraan tehtaalta.",
-		"slot.savedata.name_help": "main_eeprom.bin, rombd_eeprom.bin, nvram.bin tai mie_eeprom.bin."
+		"slot.savedata.help": "Mitä kortti säilyttää ilman virtaa ja millä kone käynnistetään: sen EEPROMit ja varmuus-RAM (pelin asetukset, ennätykset ja kirjanpito) sekä Virtual-On-pelin pelaajakortti (card.bin, pelaajan oma kortti, hänen kädessään) sellaisina kuin Export Save Data ne kirjoittaa, yksitellen tai zip-tiedostona. Tyhjä: kortti suoraan tehtaalta, eikä pelaajakorttia.",
+		"slot.savedata.name_help": "main_eeprom.bin, rombd_eeprom.bin, nvram.bin, mie_eeprom.bin tai card.bin.",
+		"error.card": "Tallennustiedossa card.bin on %1 tavua, tai siinä on vajaa pelaajakortti: Virtual-On-pelin pelaajakortti on %2 tavua (tai sen raitojen datan %3), sellaisena kuin Export Save Data sen kirjoittaa.",
+		"error.card_name": "Pelin pääte ei hyväksy lentäjän nimeä '%1': enintään 8 merkkiä joukosta %2 tai välilyöntejä, joista ainakin yksi ei ole välilyönti.",
+		"setting.cardName": "Uusi pelaajakortti",
+		"setting.cardName.about": "Vain Virtual-On: jos pelaajakorttia ei anneta tallennustietona, pelaaja aloittaa uudella pelaajakortilla tämännimiselle lentäjälle sellaisena kuin pelin pääte sen tekee (enintään 8 isoa kirjainta ja numeroa). Tyhjä: ei pelaajakorttia kädessä. Se on osa konetta, joten elokuva tarvitsee saman arvon."
 	}
 }

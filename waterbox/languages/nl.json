@@ -31,7 +31,11 @@
 		"error.save_name": "Het bord bewaart geen savegegevens met de naam \"%1\". Zijn savegegevens zijn %2: de namen die Export Save Data schrijft.",
 		"error.save_size": "De savegegevens %1 bevatten %2 bytes, en het bord bewaart er %3.",
 		"slot.savedata": "Savegegevens",
-		"slot.savedata.help": "Wat het bord zonder stroom bewaart, om de machine mee te starten: zijn EEPROM's en zijn back-up-RAM (de instellingen, records en boekhouding van het spel), zoals Export Save Data ze schrijft, één voor één of als zijn zip. Leeg: een bord vers uit de fabriek.",
-		"slot.savedata.name_help": "main_eeprom.bin, rombd_eeprom.bin, nvram.bin of mie_eeprom.bin."
+		"slot.savedata.help": "Wat het bord zonder stroom bewaart, om de machine mee te starten: zijn EEPROM's en zijn back-up-RAM (de instellingen, records en boekhouding van het spel), en de kaart van Virtual-On (card.bin, de kaart van de speler, in zijn hand), zoals Export Save Data ze schrijft, één voor één of als zijn zip. Leeg: een bord vers uit de fabriek, en geen kaart.",
+		"slot.savedata.name_help": "main_eeprom.bin, rombd_eeprom.bin, nvram.bin, mie_eeprom.bin of card.bin.",
+		"error.card": "De savegegevens card.bin bevatten %1 bytes, of een kaart die niet heel is: de kaart van Virtual-On is %2 bytes (of de %3 van de gegevens op zijn sporen), zoals Export Save Data hem schrijft.",
+		"error.card_name": "De terminal van het spel accepteert de pilotennaam '%1' niet: tot 8 tekens uit %2 of spaties, waarvan minstens één geen spatie.",
+		"setting.cardName": "Nieuwe kaart",
+		"setting.cardName.about": "Alleen Virtual-On: als er geen kaart als savegegevens is gegeven, begint de speler met een nieuwe kaart voor een piloot met deze naam, zoals de terminal van het spel die maakt (tot 8 hoofdletters en cijfers). Leeg: geen kaart in de hand. Het hoort bij de machine, dus een film heeft dezelfde waarde nodig."
 	}
 }

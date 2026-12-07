@@ -31,7 +31,11 @@
 		"error.save_name": "La scheda non conserva dati di salvataggio chiamati \"%1\". I suoi dati di salvataggio sono %2: i nomi che scrive Export Save Data.",
 		"error.save_size": "I dati di salvataggio %1 contengono %2 byte, e la scheda ne conserva %3.",
 		"slot.savedata": "Dati di salvataggio",
-		"slot.savedata.help": "Ciò che la scheda conserva senza corrente, con cui avviare la macchina: le sue EEPROM e la sua RAM di backup (impostazioni, record e contabilità del gioco), come le scrive Export Save Data, una per una o nel suo zip. Vuoto: una scheda appena uscita di fabbrica.",
-		"slot.savedata.name_help": "main_eeprom.bin, rombd_eeprom.bin, nvram.bin o mie_eeprom.bin."
+		"slot.savedata.help": "Ciò che la scheda conserva senza corrente, con cui avviare la macchina: le sue EEPROM e la sua RAM di backup (impostazioni, record e contabilità del gioco), e la tessera di Virtual-On (card.bin, la tessera del giocatore, che ha in mano), come le scrive Export Save Data, una per una o nel suo zip. Vuoto: una scheda appena uscita di fabbrica, e nessuna tessera.",
+		"slot.savedata.name_help": "main_eeprom.bin, rombd_eeprom.bin, nvram.bin, mie_eeprom.bin o card.bin.",
+		"error.card": "I dati di salvataggio card.bin contengono %1 byte, o una tessera non completa: la tessera di Virtual-On è di %2 byte (o i %3 dei dati delle sue tracce), come la scrive Export Save Data.",
+		"error.card_name": "Il terminale del gioco non accetta il nome di pilota '%1': fino a 8 caratteri tra %2 o spazi, di cui almeno uno non sia uno spazio.",
+		"setting.cardName": "Nuova tessera",
+		"setting.cardName.about": "Solo Virtual-On: se nessuna tessera è data come dati di salvataggio, il giocatore inizia con una nuova tessera per un pilota con questo nome, come la crea il terminale del gioco (fino a 8 lettere maiuscole e cifre). Vuoto: nessuna tessera in mano. Fa parte della macchina, quindi un filmato ha bisogno dello stesso valore."
 	}
 }

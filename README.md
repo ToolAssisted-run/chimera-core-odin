@@ -17,7 +17,9 @@ Arcade have not been tried.
 
 What the board keeps without power (its EEPROMs and backup RAM) is save
 data: Export Save Data writes it, and a project's Save data slot gives it
-back.
+back. So is Virtual-On's card (card.bin), which the Card button (F6) puts
+into the reader and takes back; the New card setting makes one for a new
+pilot.
 
 ## What you bring
 
