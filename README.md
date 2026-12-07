@@ -34,6 +34,12 @@ Odin draws with OpenGL 4.1 or later on a graphics card. In Chimera the
 renderer reaches the card through the GPU bridge. Without a card the
 machine runs the same and draws nothing.
 
+Not yet seen on a real card: every picture so far was drawn by Mesa's
+llvmpipe, a software OpenGL (about 20 frames a second), as the machine it
+was built on had no card it could use. How it looks and how fast it runs
+on NVIDIA, AMD or Intel drivers is not known yet; please report what you
+see.
+
 ## More
 
 - [docs/BUILDING.md](docs/BUILDING.md): how to build and test it.
