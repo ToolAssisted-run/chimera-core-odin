@@ -70,6 +70,12 @@ static i64fn_i g_GetMemoryDomainSize;
 static voidfn_i g_SetRenderingEnabled;
 static voidfn g_StateSaving, g_StateLoaded;
 static u64fn g_OdinBoardClock;
+typedef int32_t (MB_GUEST_ABI *i32fn)(void);
+typedef uintptr_t (MB_GUEST_ABI *ptrfn_i32)(int32_t);
+typedef int64_t (MB_GUEST_ABI *i64fn_i32)(int32_t);
+static i32fn g_GetSaveDataFileCount;
+static ptrfn_i32 g_GetSaveDataFileName, g_GetSaveDataFileBuffer;
+static i64fn_i32 g_GetSaveDataFileSize;
 
 static int g_rerecord;
 static membuf g_state;
@@ -120,6 +126,10 @@ static const char *core_domain_name(int i) { return (const char *)g_GetMemoryDom
 static const uint8_t *core_domain_ptr(int i) { return (const uint8_t *)g_GetMemoryDomainPtr(i); }
 static int64_t core_domain_size(int i) { return g_GetMemoryDomainSize(i); }
 static uint64_t core_board_clock(void) { return g_OdinBoardClock(); }
+static int32_t core_savedata_count(void) { return g_GetSaveDataFileCount(); }
+static const char *core_savedata_name(int32_t i) { return (const char *)g_GetSaveDataFileName(i); }
+static int64_t core_savedata_size(int32_t i) { return g_GetSaveDataFileSize(i); }
+static const uint8_t *core_savedata_buffer(int32_t i) { return (const uint8_t *)g_GetSaveDataFileBuffer(i); }
 
 static void save_to(const char *path)
 {
@@ -238,6 +248,10 @@ int main(int argc, char **argv)
 	g_StateSaving = (voidfn)proc("StateSaving");
 	g_StateLoaded = (voidfn)proc("StateLoaded");
 	g_OdinBoardClock = (u64fn)proc("OdinBoardClock");
+	g_GetSaveDataFileCount = (i32fn)proc("GetSaveDataFileCount");
+	g_GetSaveDataFileName = (ptrfn_i32)proc("GetSaveDataFileName");
+	g_GetSaveDataFileSize = (i64fn_i32)proc("GetSaveDataFileSize");
+	g_GetSaveDataFileBuffer = (ptrfn_i32)proc("GetSaveDataFileBuffer");
 
 	/* Init runs before the seal: the loaded machine is the sealed baseline */
 	if (g_Init() != 1) {
@@ -272,6 +286,10 @@ int main(int argc, char **argv)
 		.domain_size = core_domain_size,
 		.board_clock = core_board_clock,
 		.set_rendering = core_set_rendering,
+		.savedata_count = core_savedata_count,
+		.savedata_name = core_savedata_name,
+		.savedata_size = core_savedata_size,
+		.savedata_buffer = core_savedata_buffer,
 		.pre_frame = core_pre_frame,
 		.post_frame = core_post_frame,
 	};

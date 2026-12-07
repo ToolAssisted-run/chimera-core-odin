@@ -58,10 +58,22 @@ if [ -z "$roms" ] || [ ! -f "$roms/hikaru.zip" ] || [ ! -f "$roms/mie.zip" ]; th
 fi
 
 for game in $games; do
-	n=1800 k=900
+	# The controls: the BOOTROM's menus opened with TEST and walked with the
+	# pattern; a game left in its attract mode, given three coins and START,
+	# then played with the pattern (without TEST and SERVICE)
+	if [ "$game" = bootrom ]; then
+		n=1800 k=900 nb=1200 kb=600
+		in_ref="--test 400:420"
+		in_wire="--test 400:420"
+	else
+		n=${ODIN_GAME_FRAMES:-3600} k=$((n - 600)) nb=$n kb=$((n - 600))
+		in_ref="--press 2000:1:coin1 --press 2040:1:coin1 --press 2080:1:coin1 --press 2140:8:1start --play 2300"
+		in_wire="--press 2000:1:3 --press 2040:1:3 --press 2080:1:3 --press 2140:8:5 --play 2300"
+	fi
+	s1=$((k - 400)) s2=$((k - 200))
 	run() { # run <out> <args...>
 		out="$1"; shift
-		"$reference" --roms "$roms" --game "$game" --test 400:420 "$@" > "$out" 2> "$out.err"
+		"$reference" --roms "$roms" --game "$game" $in_ref "$@" > "$out" 2> "$out.err"
 	}
 	seed=7
 	alt_seed=7 alt_clock=946684800 alt_k=$k
@@ -116,16 +128,16 @@ for game in $games; do
 	judge "state, every frame: $game, frames $((k + 1)) to $m saved and loaded before each, against the straight run" $?
 
 	# 6. Taking a state leaves the machine as it was; the RTC's date is pinned
-	run "$work/$game-h1.txt" --frames 900 --seed $seed --state-hash 500 --state-hash 700 --state-hash 900
-	run "$work/$game-h2.txt" --frames 900 --seed $seed --clock-start $alt_clock --state-hash 500 --state-hash 700 --state-hash 900
+	run "$work/$game-h1.txt" --frames $k --seed $seed --state-hash $s1 --state-hash $s2 --state-hash $k
+	run "$work/$game-h2.txt" --frames $k --seed $seed --clock-start $alt_clock --state-hash $s1 --state-hash $s2 --state-hash $k
 	cmp -s "$work/$game-h1.txt" "$work/$game-h2.txt"
-	judge "states: $game, the whole state at frames 500, 700 and 900 twice, the RTC started at 2000-01-01 both times" $?
+	judge "states: $game, the whole state at frames $s1, $s2 and $k twice, the RTC started at 2000-01-01 both times" $?
 	frames "$work/$game-h1.txt" 1- > "$work/$game-h1.m"
-	[ "$teeth" -eq 1 ] && run "$work/$game-h3.txt" --frames 900 --seed $alt_seed && frames "$work/$game-h3.txt" 1- > "$work/$game-h1.m"
-	frames "$work/$game-a.txt" 1- | head -900 | cut -d' ' -f1-5,7- > "$work/$game-a60.m"
+	[ "$teeth" -eq 1 ] && run "$work/$game-h3.txt" --frames $k --seed $alt_seed && frames "$work/$game-h3.txt" 1- > "$work/$game-h1.m"
+	frames "$work/$game-a.txt" 1- | head -$k | cut -d' ' -f1-5,7- > "$work/$game-a60.m"
 	cut -d' ' -f1-5,7- "$work/$game-h1.m" > "$work/$game-h1c.m"
 	cmp -s "$work/$game-a60.m" "$work/$game-h1c.m"
-	judge "observed: $game, 900 frames with three states taken against none taken (and the renderer off)" $?
+	judge "observed: $game, $k frames with three states taken against none taken (and the renderer off)" $?
 
 	# ---- B. The core: the adapter natively (run-native) against core.wbx
 	# in miniBox's sandbox (run-wbx), and miniBox's states ----
@@ -139,12 +151,11 @@ for game in $games; do
 		echo "{\"romset\": [\"$game.zip\"]}" > "$wd/slots"
 	fi
 	echo '{"renderer": "none"}' > "$wd/settings"
-	nb=1200 kb=600
 	alt_seedb=7
 	[ "$teeth" -eq 1 ] && alt_seedb=8
-	"$native" "$wd" --frames $nb --seed 7 --test 400:420 > "$work/$game-n.txt" 2> "$work/$game-n.err" ||
+	"$native" "$wd" --frames $nb --seed 7 $in_wire > "$work/$game-n.txt" 2> "$work/$game-n.err" ||
 		fail "$game: run-native did not finish ($(tail -1 "$work/$game-n.err"))"
-	"$runwbx" "$wbx" "$wd" --frames $nb --seed $alt_seedb --test 400:420 --save "$kb:$work/$game-wbx-$kb.state" \
+	"$runwbx" "$wbx" "$wd" --frames $nb --seed $alt_seedb $in_wire --save "$kb:$work/$game-wbx-$kb.state" \
 		> "$work/$game-w.txt" 2> "$work/$game-w.err" || fail "$game: run-wbx did not finish ($(tail -1 "$work/$game-w.err"))"
 	frames "$work/$game-n.txt" 1- > "$work/$game-n.m"
 	frames "$work/$game-w.txt" 1- > "$work/$game-w.m"
@@ -152,30 +163,83 @@ for game in $games; do
 	judge "sandbox: $game, $nb frames natively and in miniBox's sandbox, every frame's clock, memory, sound and polls" $?
 	echo "        $game (core): $(tail -1 "$work/$game-w.m")"
 
-	"$runwbx" "$wbx" "$wd" --frames 900 --seed $alt_seedb --test 400:420 --rerecord > "$work/$game-wr.txt" 2> "$work/$game-wr.err"
-	frames "$work/$game-wr.txt" 1- > "$work/$game-wr.m"
-	head -900 "$work/$game-n.m" > "$work/$game-n300.m"
+	"$runwbx" "$wbx" "$wd" --frames $((nb - kb)) --seed $alt_seedb $in_wire --load "$work/$game-wbx-$kb.state" --first $kb \
+		--rerecord > "$work/$game-wr.txt" 2> "$work/$game-wr.err"
+	range "$work/$game-n.txt" $((kb + 1)) $nb > "$work/$game-n300.m"
+	range "$work/$game-wr.txt" $((kb + 1)) $nb > "$work/$game-wr.m"
 	[ -s "$work/$game-wr.m" ] && cmp -s "$work/$game-n300.m" "$work/$game-wr.m"
-	judge "sandbox state, every frame: $game, 900 frames with the whole machine saved and loaded before each, against the native run" $?
+	judge "sandbox state, every frame: $game, frames $((kb + 1)) to $nb from the state of frame $kb, the whole machine saved and loaded before each, against the native run" $?
 
 	state="$work/$game-wbx-$kb.state"
 	if [ "$teeth" -eq 1 ]; then
-		"$runwbx" "$wbx" "$wd" --frames $((kb - 1)) --seed 7 --test 400:420 --save "$((kb - 1)):$work/$game-wbx-alt.state" >/dev/null 2>&1
+		"$runwbx" "$wbx" "$wd" --frames $((kb - 1)) --seed 7 $in_wire --save "$((kb - 1)):$work/$game-wbx-alt.state" >/dev/null 2>&1
 		state="$work/$game-wbx-alt.state"
 	fi
-	"$runwbx" "$wbx" "$wd" --frames $((nb - kb)) --seed 7 --test 400:420 --load "$state" --first $kb > "$work/$game-ws.txt" 2> "$work/$game-ws.err"
+	"$runwbx" "$wbx" "$wd" --frames $((nb - kb)) --seed 7 $in_wire --load "$state" --first $kb > "$work/$game-ws.txt" 2> "$work/$game-ws.err"
 	range "$work/$game-n.txt" $((kb + 1)) $nb > "$work/$game-n.r"
 	range "$work/$game-ws.txt" $((kb + 1)) $nb > "$work/$game-ws.r"
 	[ -s "$work/$game-ws.r" ] && cmp -s "$work/$game-n.r" "$work/$game-ws.r"
 	judge "sandbox state, another process: $game, the machine saved at frame $kb, loaded in a new process and run to $nb, against the native run" $?
 
 	echo '{"renderer": "none", "cpu": "interpreter"}' > "$wd/settings"
-	"$runwbx" "$wbx" "$wd" --frames 600 --seed $alt_seedb --test 400:420 > "$work/$game-wi.txt" 2> "$work/$game-wi.err"
+	"$runwbx" "$wbx" "$wd" --frames 600 --seed $alt_seedb $in_wire > "$work/$game-wi.txt" 2> "$work/$game-wi.err"
 	frames "$work/$game-wi.txt" 1- > "$work/$game-wi.m"
 	head -600 "$work/$game-n.m" > "$work/$game-n600.m"
 	[ -s "$work/$game-wi.m" ] && cmp -s "$work/$game-n600.m" "$work/$game-wi.m"
 	judge "sandbox interpreter: $game, 600 frames, the interpreters in the sandbox against the recompilers natively" $?
 	echo '{"renderer": "none"}' > "$wd/settings"
+
+	# ---- C. The save data: the board's EEPROMs and backup RAM, exported
+	# and given back ----
+	sd="$work/$game-sd"
+	rm -rf "$sd"; mkdir -p "$sd/n0" "$sd/n" "$sd/w" "$sd/back"
+	"$native" "$wd" --frames 1 --savedata-out "$sd/n0" > /dev/null 2>&1
+	"$native" "$wd" --frames $nb --seed 7 $in_wire --savedata-out "$sd/n" > /dev/null 2>&1
+	"$runwbx" "$wbx" "$wd" --frames $nb --seed $alt_seedb $in_wire --savedata-out "$sd/w" > /dev/null 2>&1
+	names="$(cd "$sd/n" && ls | tr '\n' ' ')"
+	same=0
+	[ -n "$names" ] && diff -r "$sd/n" "$sd/w" > /dev/null || same=1
+	judge "save data, exported: $game, after $nb frames natively and in the sandbox, every file ($names)" $same
+	if diff -rq "$sd/n0" "$sd/n" > /dev/null; then
+		echo "        $game: the run wrote no save data (the files are what the board starts with)"
+	else
+		echo "        $game: the run wrote save data: $(diff -rq "$sd/n0" "$sd/n" | sed 's#.*/##; s# differ##' | tr '\n' ' ')"
+	fi
+
+	# given back in the slot "savedata": the board starts with them, and
+	# exports them again as they were given
+	bw="$work/$game-wd-back"
+	rm -rf "$bw"; cp -r "$wd" "$bw"
+	from="$sd/n"
+	[ "$teeth" -eq 1 ] && from="$sd/n0"
+	list=""
+	for f in "$sd/n"/*; do
+		b="$(basename "$f")"
+		cp "$from/$b" "$bw/$b"
+		list="$list${list:+, }\"$b\""
+	done
+	if [ "$game" = bootrom ]; then
+		echo "{\"romset\": [\"hikaru.zip\"], \"savedata\": [$list]}" > "$bw/slots"
+	else
+		echo "{\"romset\": [\"$game.zip\"], \"savedata\": [$list]}" > "$bw/slots"
+	fi
+	"$runwbx" "$wbx" "$bw" --frames 1 --savedata-out "$sd/back" > "$work/$game-back.txt" 2> "$work/$game-back.err"
+	same=0
+	diff -r "$sd/n" "$sd/back" > /dev/null || same=1
+	judge "save data, given back: $game, the files of frame $nb given in the slot savedata, and the board's own at power-on" $same
+
+	# a file the board does not keep is refused, and the machine not started
+	if [ "$teeth" -eq 0 ]; then
+		cp "$sd/n/nvram.bin" "$bw/nvram2.bin"
+		sed -i 's/"savedata": \[/"savedata": ["nvram2.bin", /' "$bw/slots"
+		if "$runwbx" "$wbx" "$bw" --frames 1 > /dev/null 2> "$work/$game-refuse.err"; then
+			fail "save data, refused: $game, a file called nvram2.bin was taken"
+		elif grep -q "error.save_name" "$work/$game-refuse.err"; then
+			pass "save data, refused: $game, a file called nvram2.bin stops the machine with why"
+		else
+			fail "save data, refused: $game, the machine did not start, but not for the name ($(tail -1 "$work/$game-refuse.err"))"
+		fi
+	fi
 done
 
 echo "$ok ok, $failed failed, $skipped skipped"

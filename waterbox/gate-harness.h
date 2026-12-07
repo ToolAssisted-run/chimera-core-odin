@@ -15,7 +15,10 @@
  *   --test <a>:<b>     TEST of the I/O board held from frame a to frame b
  *   --press <f>:<n>:<i> button i held for n frames from frame f (repeatable)
  *   --no-draw          SetRenderingEnabled(0) for the whole run
+ *   --play <f>         the pattern of --seed only from frame f on, with no TEST
+ *                      and no SERVICE in it: a game played, not its menus
  *   --dump-domain <name> <file>  that memory domain after the last frame
+ *   --savedata-out <dir>  every save data file after the last frame
  *
  * Released under the GNU GPL, version 3 or later (see LICENSE).
  */
@@ -43,6 +46,10 @@ struct gate_core {
 	int64_t (*domain_size)(int i);
 	uint64_t (*board_clock)(void);
 	void (*set_rendering)(int on);
+	int32_t (*savedata_count)(void);
+	const char *(*savedata_name)(int32_t i);
+	int64_t (*savedata_size)(int32_t i);
+	const uint8_t *(*savedata_buffer)(int32_t i);
 	/* before each frame (the driver's states); may be NULL */
 	void (*pre_frame)(long frame);
 	/* after each frame's line (the driver's states); may be NULL */
@@ -57,9 +64,11 @@ struct gate_opts {
 	long test_from, test_to;
 	int no_draw;
 	long first;	/* the number of the first frame, after a state loaded */
+	long play;	/* --play: the pattern from this frame, without TEST and SERVICE */
 	struct { long first, count; int index; } press[GATE_MAX_PRESSES];
 	int presses;
 	const char *dump_domain, *dump_path;
+	const char *savedata_dir;
 };
 
 /* The same 64-bit hash as run-reference.cpp's, fast enough for 100 MB a
@@ -90,6 +99,8 @@ static int gate_parse_opts(int argc, char **argv, int start, struct gate_opts *o
 		const char *a = argv[i];
 		if (!strcmp(a, "--frames") && i + 1 < argc)
 			o->frames = atol(argv[++i]);
+		else if (!strcmp(a, "--play") && i + 1 < argc)
+			o->play = atol(argv[++i]);
 		else if (!strcmp(a, "--seed") && i + 1 < argc)
 			o->seed = strtoull(argv[++i], NULL, 10);
 		else if (!strcmp(a, "--test") && i + 1 < argc) {
@@ -104,6 +115,8 @@ static int gate_parse_opts(int argc, char **argv, int start, struct gate_opts *o
 			o->presses++;
 		} else if (!strcmp(a, "--no-draw"))
 			o->no_draw = 1;
+		else if (!strcmp(a, "--savedata-out") && i + 1 < argc)
+			o->savedata_dir = argv[++i];
 		else if (!strcmp(a, "--dump-domain") && i + 2 < argc) {
 			o->dump_domain = argv[++i];
 			o->dump_path = argv[++i];
@@ -124,7 +137,7 @@ static void gate_controls(const struct gate_core *c, const struct gate_opts *o, 
 	memset(buttons, 0, sizeof buttons);
 	for (int a = 0; a < ODIN_AXES; a++)
 		axes[a] = 0;
-	if (o->seed) {
+	if (o->seed && n >= o->play) {
 		uint64_t s = o->seed * 0x9E3779B97F4A7C15ull + (uint64_t)(n / 7) * 0xBF58476D1CE4E5B9ull;
 #define GATE_NEXT() (s = s * 6364136223846793005ull + 1442695040888963407ull, (uint32_t)(s >> 33))
 		(void)GATE_NEXT();
@@ -134,9 +147,9 @@ static void gate_controls(const struct gate_core *c, const struct gate_opts *o, 
 			for (int b = 0; b < ODIN_PLAYER_BUTTONS; b++)
 				buttons[ODIN_BTN_P1 + p * ODIN_PLAYER_BUTTONS + b] = (bits >> b) & 1;
 			/* SERVICE: player 1 a quarter of the time, player 2 never */
-			buttons[ODIN_BTN_P1 + p * ODIN_PLAYER_BUTTONS + 1] = p == 0 && (r & 3) == 0;
+			buttons[ODIN_BTN_P1 + p * ODIN_PLAYER_BUTTONS + 1] = p == 0 && (r & 3) == 0 && !o->play;
 		}
-		buttons[ODIN_BTN_TEST] = (r & 0x1C) == 0;
+		buttons[ODIN_BTN_TEST] = (r & 0x1C) == 0 && !o->play;
 		for (int a = 0; a < ODIN_AXES; a++)
 			axes[a] = (int32_t)(GATE_NEXT() & 0xFFFF) - 32768;
 #undef GATE_NEXT
@@ -182,6 +195,20 @@ static int gate_run(const struct gate_core *c, const struct gate_opts *o)
 		fflush(stdout);
 		if (c->post_frame)
 			c->post_frame(n);
+	}
+	if (o->savedata_dir) {
+		const int32_t n = c->savedata_count();
+		for (int32_t i = 0; i < n; i++) {
+			char path[4096];
+			snprintf(path, sizeof path, "%s/%s", o->savedata_dir, c->savedata_name(i));
+			FILE *f = fopen(path, "wb");
+			const size_t size = (size_t)c->savedata_size(i);
+			if (!f || fwrite(c->savedata_buffer(i), 1, size, f) != size) {
+				fprintf(stderr, "could not write %s\n", path);
+				return 1;
+			}
+			fclose(f);
+		}
 	}
 	if (o->dump_domain) {
 		for (int d = 0; d < c->domain_count(); d++) {

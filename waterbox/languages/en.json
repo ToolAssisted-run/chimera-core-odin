@@ -8,10 +8,8 @@
 		"error.no_io_rom": "The I/O board setting is 'its own program', and jvs13551.zip has no 315-6215.bin.",
 		"error.cabinet": "The cabinet '%1' is not one '%2' was sold in.",
 		"error.board": "The Hikaru could not be made for '%1'.",
-
 		"slot.romset": "Game",
 		"slot.romset.help": "The game's MAME set, a .zip or .7z under its MAME name: braveff.zip, pharrier.zip, swracer.zip, von4.zip, airtrix.zip, sgnascar.zip.",
-
 		"setting.renderer": "Renderer",
 		"setting.renderer.about": "What draws the picture. opengl-hw is Odin's OpenGL renderer on this computer's graphics card, which needs OpenGL 4.1 or later. none draws nothing. It changes the picture only: the machine is the same either way.",
 		"setting.renderScale": "Internal resolution",
@@ -24,12 +22,16 @@
 		"setting.ioBoard.about": "The JVS I/O board that reads the controls: Odin's imitation of it, or its own program, which needs jvs13551.zip. It is part of the machine, so a movie needs the same value.",
 		"setting.cabinet": "Cabinet",
 		"setting.cabinet.about": "The cabinet the game was sold in, for the games sold in more than one: Star Wars Racer Arcade's minideluxe, NASCAR Arcade's deluxe. standard is the usual one. It is part of the machine, so a movie needs the same value.",
-
 		"firmware.hikaru_zip": "Hikaru BIOS (hikaru.zip)",
 		"firmware.hikaru_zip.about": "MAME's set hikaru: the main board's BOOTROM, epr-23400a.ic94 or one of its older versions.",
 		"firmware.mie_zip": "MIE (mie.zip)",
 		"firmware.mie_zip.about": "MAME's set mie: the ROM of the MIE, 315-6146.bin.",
 		"firmware.jvs13551_zip": "I/O board 837-13551 (jvs13551.zip)",
-		"firmware.jvs13551_zip.about": "MAME's set jvs13551: the I/O board's program, 315-6215.bin. Needed when the I/O board setting is its own program."
+		"firmware.jvs13551_zip.about": "MAME's set jvs13551: the I/O board's program, 315-6215.bin. Needed when the I/O board setting is its own program.",
+		"error.save_name": "The board keeps no save data called \"%1\". Its save data is %2: the names Export Save Data writes.",
+		"error.save_size": "The save data %1 holds %2 bytes, and the board keeps %3.",
+		"slot.savedata": "Save data",
+		"slot.savedata.help": "What the board keeps without power, to start the machine with: its EEPROMs and its backup RAM (the game's settings, records and bookkeeping), as Export Save Data writes them, one by one or as its zip. Empty: a board fresh from the factory.",
+		"slot.savedata.name_help": "main_eeprom.bin, rombd_eeprom.bin, nvram.bin or mie_eeprom.bin."
 	}
 }

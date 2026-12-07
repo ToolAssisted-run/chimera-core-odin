@@ -1,6 +1,6 @@
 --- a/src/odin/machine/boards/hikaru/hikaru.hpp
 +++ b/src/odin/machine/boards/hikaru/hikaru.hpp
-@@ -146,6 +146,17 @@
+@@ -146,6 +146,21 @@
  	bool save_state(const std::string &path) override;
  	bool load_state(const std::string &path) override;
  
@@ -14,6 +14,10 @@
 +		"Sound RAM 0", "Sound RAM 1", "MIE RAM", "Backup RAM", "Master MemCtl", "Slave MemCtl", "MS Comm"
 +	};
 +	uint64_t chimera_now() const { return m_sched.now(); }
++	/* CHIMERA: what the board keeps without power, by the names of its
++	 * files (main_eeprom, rombd_eeprom, nvram, mie_eeprom): the core keeps
++	 * them in its memory and gives them to the user as save data */
++	std::vector<std::pair<const char *, std::span<uint8_t>>> chimera_kept() { return kept_memories(); }
 +
  private:
  	void run_drive(uint32_t cycles);

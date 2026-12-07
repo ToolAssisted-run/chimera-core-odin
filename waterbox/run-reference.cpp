@@ -24,6 +24,12 @@
  * --load       starts from a state (the frame count goes on from it)
  * --rerecord   saves and loads a state before every frame
  * --test       TEST of the I/O board held from frame a to frame b (a:b)
+ * --press      a control held: <frame>:<count>:<control> (coin1, coin2, test,
+ *              1start, 1service, 1up, 1down, 1left, 1right, 1push1 to 1push6,
+ *              and the same with 2)
+ * --axis       an analog channel held: <frame>:<count>:<channel>:<0 to 65535>
+ * --play       the pattern of --seed from that frame on, without TEST and
+ *              SERVICE (a game played, not its menus)
  * --ppm        the picture of that frame as a PPM file
  * --state-hash a hash of the whole state (without the renderer's
  *              pictures) after that frame, as a line "state <n> <hash>"
@@ -194,6 +200,7 @@ public:
  * state presses what the run that saved it pressed. */
 struct Pattern {
 	uint64_t seed;
+	unsigned play = 0;	/* --play: from this frame, without TEST and SERVICE */
 	uint64_t state = 0;
 
 	uint32_t next()
@@ -203,7 +210,7 @@ struct Pattern {
 	}
 	void frame(unsigned n, Panel &panel)
 	{
-		if (!seed)
+		if (!seed || n < play)
 			return;
 		state = seed * 0x9E3779B97F4A7C15ull + (n / 7) * 0xBF58476D1CE4E5B9ull;
 		next();
@@ -212,9 +219,9 @@ struct Pattern {
 
 			/* SERVICE now and then, and TEST of the I/O board more rarely:
 			 * the BOOTROM's SYSTEM MENU moves with them */
-			panel.now.jvs_player[0] = static_cast<uint16_t>((next() & 0xBFFF) | ((r & 3) == 0 ? 0x4000 : 0));
+			panel.now.jvs_player[0] = static_cast<uint16_t>((next() & 0xBFFF) | ((r & 3) == 0 && !play ? 0x4000 : 0));
 			panel.now.jvs_player[1] = static_cast<uint16_t>(next() & 0xBFFF);
-			panel.now.jvs_system = (r & 0x1C) == 0 ? 0x80 : 0;
+			panel.now.jvs_system = (r & 0x1C) == 0 && !play ? 0x80 : 0;
 			for (uint16_t &a : panel.now.jvs_analog)
 				a = static_cast<uint16_t>(next());
 		}
@@ -311,6 +318,48 @@ file_hash(const std::string &path)
 	return hash_bytes(bytes.data(), bytes.size());
 }
 
+/* A control held for some frames (--press, --axis) */
+struct Press {
+	unsigned first = 0, count = 0;
+	int player = -1;	/* 0, 1; -1: the cabinet's */
+	uint16_t mask = 0;	/* the player's word, or 0x80 of the system byte (TEST) */
+	int coin = -1;
+	int analog = -1;
+	uint16_t level = 0;
+};
+
+bool
+control_of(const std::string &name, Press &pr)
+{
+	static const struct {
+		const char *name;
+		uint16_t mask;
+	} player[] = { { "start", 0x8000 }, { "service", 0x4000 }, { "up", 0x2000 },	  { "down", 0x1000 },
+		       { "left", 0x0800 },  { "right", 0x0400 },   { "push1", 0x0200 }, { "push2", 0x0100 },
+		       { "push3", 0x0080 }, { "push4", 0x0040 },   { "push5", 0x0020 }, { "push6", 0x0010 } };
+
+	if (name == "coin1" || name == "coin2") {
+		pr.coin = name[4] - '1';
+		return true;
+	}
+	if (name == "test") {
+		pr.mask = 0x80;
+		return true;
+	}
+	/* The player first: 1start, 1push1, 2up */
+	const char first = name.empty() ? 0 : name[0];
+	if (first != '1' && first != '2')
+		return false;
+	const std::string base = name.substr(1);
+	for (const auto &p : player)
+		if (base == p.name) {
+			pr.player = first - '1';
+			pr.mask = p.mask;
+			return true;
+		}
+	return false;
+}
+
 [[noreturn]] void
 usage()
 {
@@ -334,6 +383,9 @@ main(int argc, char **argv)
 	std::map<unsigned, bool> state_hashes;
 	int64_t clock_start = 946684800;	/* 2000-01-01 00:00:00 UTC */
 	unsigned test_from = 0, test_to = 0;
+	std::vector<Press> presses;
+	unsigned play = 0;
+	bool domains = false;
 
 	for (int i = 1; i < argc; i++) {
 		const std::string a = argv[i];
@@ -381,6 +433,32 @@ main(int argc, char **argv)
 				usage();
 			test_from = static_cast<unsigned>(std::stoul(v.substr(0, colon)));
 			test_to = static_cast<unsigned>(std::stoul(v.substr(colon + 1)));
+		} else if (a == "--press") {
+			/* --press <frame>:<count>:<control>: coin1, coin2, test, or a player's
+			 * control with the player in front: 1start, 1service, 1up, 1down, 1left,
+			 * 1right, 1push1 to 1push6 (and the same with 2) */
+			const std::string v = value();
+			char name[32] = "";
+			Press pr{};
+
+			if (std::sscanf(v.c_str(), "%u:%u:%31s", &pr.first, &pr.count, name) != 3 || !control_of(name, pr))
+				usage();
+			presses.push_back(pr);
+		} else if (a == "--domains") {
+			domains = true;
+		} else if (a == "--play") {
+			play = static_cast<unsigned>(std::stoul(value()));
+		} else if (a == "--axis") {
+			/* --axis <frame>:<count>:<channel 0-7>:<value 0-65535> */
+			const std::string v = value();
+			Press pr{};
+			unsigned channel = 0, level = 0;
+
+			if (std::sscanf(v.c_str(), "%u:%u:%u:%u", &pr.first, &pr.count, &channel, &level) != 4 || channel > 7)
+				usage();
+			pr.analog = static_cast<int>(channel);
+			pr.level = static_cast<uint16_t>(level);
+			presses.push_back(pr);
 		} else if (a == "--state-hash")
 			state_hashes[static_cast<unsigned>(std::stoul(value()))] = true;
 		else
@@ -413,7 +491,7 @@ main(int argc, char **argv)
 	NativeGraphics graphics;
 	Screen screen;
 	Panel panel;
-	Pattern pattern{ seed };
+	Pattern pattern{ seed, play };
 	std::unique_ptr<Hikaru> board = Hikaru::make(*game, false);
 
 	if (!board)
@@ -452,7 +530,33 @@ main(int argc, char **argv)
 				return 1;
 			}
 		}
+		/* Without a pattern, nothing is held but what --press and --test
+		 * hold: the switches open, every analog channel in its middle (8000),
+		 * as the core's axes at 0 give it */
+		if (!seed || n < pattern.play) {
+			const bool coins[2] = { panel.coin_due[0], panel.coin_due[1] };
+
+			panel.now = CabinetInputs{};
+			for (uint16_t &a : panel.now.jvs_analog)
+				a = 0x8000;
+			panel.coin_due[0] = coins[0];
+			panel.coin_due[1] = coins[1];
+		}
 		pattern.frame(n, panel);
+		for (const Press &pr : presses) {
+			if (n < pr.first || n >= pr.first + pr.count)
+				continue;
+			if (pr.coin >= 0) {
+				if (n == pr.first)
+					panel.coin_due[pr.coin] = true;
+			} else if (pr.analog >= 0) {
+				panel.now.jvs_analog[pr.analog] = pr.level;
+			} else if (pr.player >= 0) {
+				panel.now.jvs_player[pr.player] |= pr.mask;
+			} else {
+				panel.now.jvs_system |= static_cast<uint8_t>(pr.mask);
+			}
+		}
 		if (test_to) {
 			if (n >= test_from && n <= test_to)
 				panel.now.jvs_system |= 0x80;
@@ -460,9 +564,15 @@ main(int argc, char **argv)
 				panel.now.jvs_system &= static_cast<uint8_t>(~0x80);
 		}
 		panel.polls = 0;
+		/* Without a renderer, what it does to the graphics chip's list of
+		 * meshes each frame, or the lists pile up (odin-core.cpp) */
 		if (screen.renderer)
 			screen.renderer->begin_frame();
+		else
+			board->gpu().antarctic().begin_list();
 		board->run_frame();
+		if (!screen.renderer)
+			board->gpu().antarctic().end_open_mesh();
 
 		uint64_t pic = 0;
 		std::vector<uint8_t> rgba;
@@ -488,6 +598,15 @@ main(int argc, char **argv)
 		std::printf("frame %u t=%" PRIu64 " mem=%016" PRIx64 " snd=%016" PRIx64 " pic=%016" PRIx64
 		            " polls=%u samples=%zu\n",
 		            board->frame(), board->chimera_now(), mem, snd, pic, panel.polls, sound.size() / 2);
+		/* --domains: each memory's own hash too, to say which one differs */
+		if (domains) {
+			unsigned d = 0;
+			std::printf("domains %u", board->frame());
+			for (const std::span<uint8_t> memory : board->chimera_memories())
+				std::printf(" %s=%016" PRIx64, Hikaru::chimera_memory_names[d++],
+				            hash_bytes(memory.data(), memory.size()));
+			std::printf("\n");
+		}
 		std::fflush(stdout);
 
 		if (const auto it = ppms.find(n); it != ppms.end() && !rgba.empty())

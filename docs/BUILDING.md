@@ -54,7 +54,11 @@ ODIN_ROMS=<...> sh waterbox/run-gate.sh --teeth     # every comparison broken on
 ```
 
 `ODIN_GAMES` names the sets to run (default `bootrom`, the BOOTROM alone,
-which needs only the two shared sets). Without `ODIN_ROMS` every test that
+which needs only the two shared sets; a game, `braveff pharrier swracer
+von4`, needs its own set in `ODIN_ROMS` too and runs 3600 frames,
+`ODIN_GAME_FRAMES`: its attract mode, three coins and START, then play).
+Each game takes about 40 minutes on a busy jaffanator01; several can run at
+once with their own `ODIN_WORK`. Without `ODIN_ROMS` every test that
 runs the machine says SKIP. Part A measures Odin itself (run-reference):
 the same input twice, the renderer on and off, the recompilers against the
 interpreters, Odin's own states. Part B measures the core: native against
@@ -72,7 +76,9 @@ package installed (`build-package.sh -r "$chimera"`) and `run-native`. The
 window runs headless. It makes a project of the BOOTROM alone with a movie
 that opens the SYSTEM MENU, runs it in the window, and compares the board's
 Master RAM with run-native's; then the same with `cpu: interpreter`; then
-the package's keybinds against the window's.
+the package's keybinds against the window's; then each game of
+`ODIN_GAMES` coined up and played for 3600 frames, its Master RAM against
+run-native's.
 
 ## CI
 

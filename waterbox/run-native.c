@@ -33,6 +33,10 @@ extern const char *GetMemoryDomainName(int which);
 extern uint8_t *GetMemoryDomainPtr(int which);
 extern int64_t GetMemoryDomainSize(int which);
 extern uint64_t OdinBoardClock(void);
+extern int32_t GetSaveDataFileCount(void);
+extern const char *GetSaveDataFileName(int32_t i);
+extern int64_t GetSaveDataFileSize(int32_t i);
+extern const uint8_t *GetSaveDataFileBuffer(int32_t i);
 
 static void frame(void) { FrameAdvance(0); }
 static const uint32_t *video(int *w, int *h)
@@ -78,6 +82,10 @@ int main(int argc, char **argv)
 		.domain_size = GetMemoryDomainSize,
 		.board_clock = OdinBoardClock,
 		.set_rendering = SetRenderingEnabled,
+		.savedata_count = GetSaveDataFileCount,
+		.savedata_name = GetSaveDataFileName,
+		.savedata_size = GetSaveDataFileSize,
+		.savedata_buffer = GetSaveDataFileBuffer,
 		.pre_frame = NULL,
 		.post_frame = NULL,
 	};

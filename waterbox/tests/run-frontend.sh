@@ -49,6 +49,7 @@ if [ -z "$roms" ] || [ ! -f "$roms/hikaru.zip" ] || [ ! -f "$roms/mie.zip" ]; th
 	report "frontend" SKIP "ODIN_ROMS does not name a folder with hikaru.zip and mie.zip"
 	report "settings:cpu" SKIP "same content"
 	report "keybinds" SKIP "same content"
+	report "savedata" SKIP "same content"
 	echo; echo "$ok ok, $failed failed, $skipped skipped"; exit 0
 fi
 
@@ -121,6 +122,63 @@ elif ! grep -q "interpreters" "$work/cpu.log"; then
 else
 	report "settings:cpu" PASS "cpu=interpreter reaches the core, and its machine is run-native's"
 fi
+
+# The save data as Chimera exports it (chimera-run --export-savedata) against
+# run-native's after the same frames
+mkdir -p "$work/sd-native" "$work/sd-chimera"
+"$rn" "$work/native.base" --frames "$frames" --test 400:420 --press 600:6:6 --press 700:6:6 \
+	--savedata-out "$work/sd-native" > /dev/null 2>&1
+"$crun" --project "$work/base.chimeraProject" "$package" --files "$work" "${fw[@]}" \
+	--export-savedata "$work/sd-chimera" > "$work/sd.log" 2>&1
+if [ -z "$(ls "$work/sd-native")" ]; then
+	report "savedata" FAIL "run-native exported nothing"
+elif diff -r "$work/sd-native" "$work/sd-chimera" > /dev/null; then
+	report "savedata" PASS "chimera-run's export is run-native's: $(cd "$work/sd-chimera" && ls | tr '\n' ' ')"
+else
+	report "savedata" FAIL "chimera-run's export differs from run-native's (build/frontend/sd.log)"
+fi
+
+# Each game of ODIN_GAMES (bootrom aside) in the window: three coins and START
+# in its attract mode, then PUSH1 and START now and then, for gframes frames;
+# Master RAM against run-native's on the same controls
+gframes=${ODIN_GAME_FRAMES:-3600}
+python3 - "$gframes" > "$work/game.txt" <<'PY'
+import sys
+for n in range(1, int(sys.argv[1]) + 1):
+    coin = "C" if n in (2000, 2040, 2080) else "."
+    start = "S" if 2140 <= n < 2148 or (n >= 2400 and (n - 2400) % 120 >= 60 and (n - 2400) % 120 < 66) else "."
+    push = "1" if n >= 2400 and (n - 2400) % 120 < 6 else "."
+    print("|%s...%s.|%s.....%s.....|............|" % ("    0," * 8, coin, start, push))
+PY
+gpress="--press 2000:1:3 --press 2040:1:3 --press 2080:1:3 --press 2140:8:5"
+for f in $(seq 2400 120 "$gframes"); do gpress="$gpress --press $f:6:11 --press $((f + 60)):6:5"; done
+for game in ${ODIN_GAMES:-}; do
+	[ "$game" = bootrom ] && continue
+	if [ ! -f "$roms/$game.zip" ]; then report "game:$game" SKIP "no $game.zip in ODIN_ROMS"; continue; fi
+	wd="$work/native.$game"; mkdir -p "$wd"
+	ln -s "$roms/hikaru.zip" "$roms/mie.zip" "$roms/$game.zip" "$wd/"
+	echo "{\"romset\": [\"$game.zip\"]}" > "$wd/slots"
+	echo '{"renderer": "none"}' > "$wd/settings"
+	"$rn" "$wd" --frames "$gframes" $gpress --dump-domain "Master RAM" "$work/native.$game.ram.bin" > "$work/native.$game.txt" 2>&1 ||
+		{ report "game:$game" FAIL "run-native failed (build/frontend/native.$game.txt)"; continue; }
+	# the project finds its game beside it, as the BOOTROM's does
+	ln -sf "$roms/$game.zip" "$work/$game.zip"
+	"$crun" --new-project "$work/$game.chimeraProject" "$package" "$work/$game.zip" "$work/game.txt" \
+		"${fw[@]}" > "$work/$game.make.log" 2>&1 || { report "game:$game" FAIL "no project made"; continue; }
+	printf 'frames=%s\nout=%s\nmeta=%s\n' "$gframes" "$work/$game.ram.bin" "$work/$game.meta.txt" > "$work/$game.job"
+	python3 "$here/settings-config.py" "$work/$game.settings.json" '{}' \
+		"{\"hikaru.zip\": \"$roms/hikaru.zip\", \"mie.zip\": \"$roms/mie.zip\"}"
+	( cd "$chimera_root" && MINIHAWK_JOB="$work/$game.job" timeout 1800 "$chimera_exe" --headless \
+		"--config=$work/$game.settings.json" "--core=$package" "--lua=$here/frontend-ram.lua" \
+		"--project=$work/$game.chimeraProject" ) > "$work/$game.log" 2>&1
+	if ! grep -q "^status=OK" "$work/$game.meta.txt" 2>/dev/null; then
+		report "game:$game" FAIL "the window's run did not report OK (build/frontend/$game.log)"
+	elif cmp -s "$work/native.$game.ram.bin" "$work/$game.ram.bin"; then
+		report "game:$game" PASS "$gframes frames, coined up and played, through Chimera's window: Master RAM identical to run-native's"
+	else
+		report "game:$game" FAIL "Master RAM differs from run-native's"
+	fi
+done
 
 printf 'out=%s\nmeta=%s\n' "$work/keys.controls.json" "$work/keys.meta.txt" > "$work/keys.job"
 ( cd "$chimera_root" && MINIHAWK_JOB="$work/keys.job" timeout 900 "$chimera_exe" --headless \

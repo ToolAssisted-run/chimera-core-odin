@@ -39,6 +39,11 @@
 #include <emulibc.h>
 #include <waterbox_settings.h>
 #include <waterbox_slots.h>
+/* The core's windows in Chimera's Emulator menu: miniBox's ready-made
+ * Export Save Data, built on the save data exports below (Chimera issue
+ * 610: Chimera has no tool of its own for a core) */
+#define WBX_WINDOWS_IMPLEMENTATION
+#include <waterbox_windows.h>
 
 #include "odin/host/app/games.hpp"
 #include "odin/host/app/rom_files.hpp"
@@ -405,6 +410,62 @@ fetch_picture()
 	g_picture_fresh = true;
 }
 
+/* ---- what the board keeps without power ------------------------------- */
+
+/* The board's EEPROMs and backup RAM (Hikaru::chimera_kept: main_eeprom,
+ * rombd_eeprom, nvram, mie_eeprom) live in the board, in the machine's
+ * memory, so a state carries them and a rewind takes them back. They are
+ * the core's save data, each a file of its own under its name and ".bin"
+ * (Chimera's docs/save-data.md): exported as they are now, and given back
+ * in the slot "savedata" before the machine starts. */
+std::string
+save_name(const char *kept)
+{
+	return std::string(kept) + ".bin";
+}
+
+/* The files of the slot "savedata" into the board, before the power-on;
+ * a file it does not keep, or of another size, is refused */
+bool
+seed_save_data()
+{
+	const int count = wbx_slot_count("savedata");
+
+	for (int i = 0; i < count; i++) {
+		char name[512];
+
+		if (!wbx_slot_name("savedata", i, name, sizeof(name)))
+			continue;
+		bool known = false;
+		for (const auto &[kept, bytes] : g_board->chimera_kept()) {
+			if (save_name(kept) != name)
+				continue;
+			known = true;
+			std::FILE *const f = std::fopen(name, "rb");
+			std::vector<uint8_t> data(bytes.size() + 1);
+			const size_t n = f ? std::fread(data.data(), 1, data.size(), f) : 0;
+			if (f)
+				std::fclose(f);
+			if (n != bytes.size()) {
+				fail("error.save_size" TEXT_ARG "%s" TEXT_ARG "%zu" TEXT_ARG "%zu", name, n, bytes.size());
+				return false;
+			}
+			std::memcpy(bytes.data(), data.data(), bytes.size());
+			std::fprintf(stderr, "odin: save data %s given to the board\n", name);
+		}
+		if (!known) {
+			std::string names;
+			for (const auto &[kept, bytes] : g_board->chimera_kept())
+				names += (names.empty() ? "" : ", ") + save_name(kept);
+			fail("error.save_name" TEXT_ARG "%s" TEXT_ARG "%s", name, names.c_str());
+			return false;
+		}
+	}
+	return true;
+}
+
+std::vector<std::pair<std::string, std::span<uint8_t>>> g_save_list;
+
 } /* namespace */
 
 /* ---- the guest ABI -------------------------------------------------------- */
@@ -506,6 +567,8 @@ ECL_EXPORT int Init(void)
 	g_board->set_screen(&g_screen);
 	g_board->set_panel(&g_panel);
 	g_board->keep_in(SaveFolder());
+	if (!seed_save_data())
+		return 0;
 	g_board->reset();
 
 	if (renderer == "opengl-hw")
@@ -544,9 +607,18 @@ ECL_EXPORT void FrameAdvance(uint64_t packed)
 	g_picture_fresh = false;
 	g_kept_valid = false;
 
+	/* The graphics chip decodes the display lists into a list of meshes
+	 * for the renderer, and the renderer starts a new one each frame
+	 * (Renderer::begin_frame, take_frame). With no renderer the core does
+	 * it, or the meshes of every frame pile up: 3.5 GB in 3300 frames of
+	 * Star Wars Racer, and the sandbox's memory ran out. */
 	if (g_renderer)
 		g_renderer->begin_frame();
+	else
+		g_board->gpu().antarctic().begin_list();
 	g_board->run_frame();
+	if (!g_renderer)
+		g_board->gpu().antarctic().end_open_mesh();
 	if (g_renderer) {
 		/* Drawn every frame: the renderer feeds its last 3D buffers back
 		 * into the next frame. Only the reading back is skipped. */
@@ -627,6 +699,28 @@ ECL_EXPORT int64_t GetMemoryDomainSize(int which)
 	return g_board && which >= 0 && which < 13 ? static_cast<int64_t>(g_board->chimera_memories()[which].size()) : 0;
 }
 ECL_EXPORT int GetMemoryDomainWritable(int which) { return which >= 0 && which < 13 ? 1 : 0; }
+
+/* The save data: the board's EEPROMs and backup RAM as they are now */
+ECL_EXPORT int32_t GetSaveDataFileCount(void)
+{
+	g_save_list.clear();
+	if (g_board)
+		for (const auto &[kept, bytes] : g_board->chimera_kept())
+			g_save_list.emplace_back(save_name(kept), bytes);
+	return static_cast<int32_t>(g_save_list.size());
+}
+ECL_EXPORT const char *GetSaveDataFileName(int32_t i)
+{
+	return i >= 0 && i < static_cast<int32_t>(g_save_list.size()) ? g_save_list[i].first.c_str() : nullptr;
+}
+ECL_EXPORT int64_t GetSaveDataFileSize(int32_t i)
+{
+	return i >= 0 && i < static_cast<int32_t>(g_save_list.size()) ? static_cast<int64_t>(g_save_list[i].second.size()) : 0;
+}
+ECL_EXPORT const uint8_t *GetSaveDataFileBuffer(int32_t i)
+{
+	return i >= 0 && i < static_cast<int32_t>(g_save_list.size()) ? g_save_list[i].second.data() : nullptr;
+}
 
 /* For the test script: the board's clock, in SH-4 cycles since the
  * power-on */

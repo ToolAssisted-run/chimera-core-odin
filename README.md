@@ -10,6 +10,15 @@ The games are Odin's Hikaru games: Air Trix, Brave Firefighters, NASCAR
 Arcade, Planet Harriers, Star Wars Racer Arcade and Cyber Troopers
 Virtual-On Force. Odin's Gaelco boards are not in this core.
 
+Brave Firefighters, Planet Harriers, Star Wars Racer Arcade and Virtual-On
+Force have been run from their attract mode into play, the same natively,
+in the sandbox and in Chimera's window (docs/PLAN.md); Air Trix and NASCAR
+Arcade have not been tried.
+
+What the board keeps without power (its EEPROMs and backup RAM) is save
+data: Export Save Data writes it, and a project's Save data slot gives it
+back.
+
 ## What you bring
 
 MAME's sets: the game's own (`pharrier.zip`...) under its MAME name, and the
