@@ -21,6 +21,20 @@ back. So is Virtual-On's card (card.bin), which the Card button (F6) puts
 into the reader and takes back; the New card setting makes one for a new
 pilot.
 
+## The analog controls
+
+The analog controls are named for what they are: P1 Stick X and Y (a
+stick, a sight or a wheel), P1 Stick 2 X and Y (a second stick or lever),
+P2 Stick X and Y (player 2's sight), P1 Gas and P1 Brake. The core puts
+each on the input the game reads. By default Stick is the first gamepad's
+left stick, Stick 2 its right stick, Gas and Brake its triggers, and P2
+Stick the second gamepad's left stick. In Star Wars Racer Arcade the left
+stick's up and down is the left thrust lever and the right stick's the
+right one, pushed forward when the stick is pushed up; the racer turns
+when one lever is further forward than the other. Movies
+made before 2026-12-08 that moved an analog control play differently now
+(docs/PLAN.md).
+
 ## What you bring
 
 MAME's sets: the game's own (`pharrier.zip`...) under its MAME name, and the

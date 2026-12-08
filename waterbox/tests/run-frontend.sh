@@ -9,17 +9,19 @@
 # Content: ODIN_ROMS, a folder with hikaru.zip and mie.zip (run-gate.sh says
 # more); without it every test says SKIP.
 #
-# Usage: waterbox/tests/run-frontend.sh [--chimera-root <path>] [--frames N]
+# Usage: waterbox/tests/run-frontend.sh [--chimera-root <path>] [--frames N] [--sticks-only]
 set -u
 here="$(cd "$(dirname "$0")" && pwd)"
 wb="$(cd "$here/.." && pwd)"
 root="$(cd "$wb/.." && pwd)"
 frames=900
 chimera_root=""
+sticks_only=0
 while [ $# -gt 0 ]; do
 	case "$1" in
 		--chimera-root) chimera_root="$2"; shift ;;
 		--frames) frames="$2"; shift ;;
+		--sticks-only) sticks_only=1 ;;
 		*) echo "unknown option: $1" >&2; exit 2 ;;
 	esac
 	shift
@@ -98,6 +100,64 @@ native() { # tag, settings json
 	"$rn" "$wd" --frames "$frames" --test 400:420 --press 600:6:6 --press 700:6:6 \
 		--dump-domain "Master RAM" "$work/native.$1.ram.bin" > "$work/native.$1.txt" 2>&1
 }
+
+# Each game's analog controls through Chimera (issue 749): a movie that coins
+# the game up and, from frame 2300 to the end at 3000, holds the first pad's
+# left stick right and up and its right stick left and down, and the second
+# pad's left stick right and up, each on the axis the package's default
+# bindings put it on (stick-movie.py). Then what the game read of each
+# analog channel (check-channels.py) against its cabinet's controls in
+# Odin's list (docs/PLAN.md, "The analog controls"):
+#   swracer   the left lever (channel 1) is the left stick's up and down,
+#             pushed forward: 00; the right lever (2) the right stick's,
+#             pulled back: FF. The game's own levers: 0.0 and 1.0.
+#   pharrier  the stick's up and down (channel 1, its low end down) is the
+#             left stick's up: FF; its left and right (2) the left stick's
+#             right: FF; its third channel at rest, 80 (the game keeps
+#             only three where the test reads them).
+#   braveff   player 1's sight (1, 2) the left stick's: right FF, up 00;
+#             player 2's (3, 4) the second pad's: FF, 00.
+#   von4      no analog control: every channel at rest, 80.
+# A channel no control takes rests at 80.
+# --sticks-only runs this alone; STICK_PACKAGE tries another package (the
+# one before the fix, to see the test fail).
+sticks() {
+	local pkg="${STICK_PACKAGE:-$package}" game want levers out
+	for game in ${ODIN_GAMES:-}; do
+		case "$game" in
+			swracer) want="00ff808080808080" levers="0.0 1.0" ;;
+			pharrier) want="ffff80----------" levers="" ;;
+			braveff) want="ff00ff0080808080" levers="" ;;
+			von4) want="8080808080808080" levers="" ;;
+			*) continue ;;
+		esac
+		if [ ! -f "$roms/$game.zip" ]; then report "sticks:$game" SKIP "no $game.zip in ODIN_ROMS"; continue; fi
+		ln -sf "$roms/$game.zip" "$work/$game.zip"
+		python3 "$here/stick-movie.py" "$pkg" 3000 2300 "X1 LeftThumbX Axis=1" "X1 LeftThumbY Axis=-1" \
+			"X1 RightThumbX Axis=-1" "X1 RightThumbY Axis=1" "X2 LeftThumbX Axis=1" "X2 LeftThumbY Axis=-1" \
+			> "$work/sticks.$game.txt" 2> "$work/sticks.$game.err" ||
+			{ report "sticks:$game" FAIL "$(cat "$work/sticks.$game.err")"; continue; }
+		rm -f "$work/sticks.$game.ram.bin"
+		"$crun" --new-project "$work/sticks.$game.chimeraProject" "$pkg" "$work/$game.zip" "$work/sticks.$game.txt" \
+			"${fw[@]}" > "$work/sticks.$game.make.log" 2>&1 &&
+		"$crun" --project "$work/sticks.$game.chimeraProject" "$pkg" --files "$work" "${fw[@]}" --gpu \
+			--dump "Master RAM=$work/sticks.$game.ram.bin" > "$work/sticks.$game.log" 2>&1
+		if [ ! -s "$work/sticks.$game.ram.bin" ]; then
+			report "sticks:$game" FAIL "chimera-run gave no Master RAM (build/frontend/sticks.$game.log)"
+		elif out="$(python3 "$here/check-channels.py" "$work/sticks.$game.ram.bin" "$want" $levers 2>&1)"; then
+			report "sticks:$game" PASS "3000 frames, the sticks held from 2300 through Chimera: $out"
+		else
+			report "sticks:$game" FAIL "$out"
+		fi
+	done
+}
+
+if [ "$sticks_only" -eq 1 ]; then
+	sticks
+	echo; echo "$ok ok, $failed failed, $skipped skipped"
+	[ "$failed" -eq 0 ]
+	exit
+fi
 
 if ! native base '{"renderer": "none"}'; then
 	report "frontend" FAIL "run-native failed (build/frontend/native.base.txt)"
@@ -179,6 +239,8 @@ for game in ${ODIN_GAMES:-}; do
 		report "game:$game" FAIL "Master RAM differs from run-native's"
 	fi
 done
+
+sticks
 
 # Virtual-On's card through Chimera (chimera-run, the engine the window
 # uses): a project with a new pilot's card (cardName) and a movie that puts

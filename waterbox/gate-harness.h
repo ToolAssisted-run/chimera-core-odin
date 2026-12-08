@@ -14,6 +14,7 @@
  *   --seed <n>         the controls: a pattern from this seed (0: none)
  *   --test <a>:<b>     TEST of the I/O board held from frame a to frame b
  *   --press <f>:<n>:<i> button i held for n frames from frame f (repeatable)
+ *   --axis <f>:<n>:<i>:<v> axis i held at v for n frames from frame f (repeatable)
  *   --no-draw          SetRenderingEnabled(0) for the whole run
  *   --play <f>         the pattern of --seed only from frame f on, with no TEST
  *                      and no SERVICE in it: a game played, not its menus
@@ -67,6 +68,8 @@ struct gate_opts {
 	long play;	/* --play: the pattern from this frame, without TEST and SERVICE */
 	struct { long first, count; int index; } press[GATE_MAX_PRESSES];
 	int presses;
+	struct { long first, count; int index; int32_t value; } axis[GATE_MAX_PRESSES];
+	int axis_holds;
 	const char *dump_domain, *dump_path;
 	const char *savedata_dir;
 };
@@ -113,6 +116,13 @@ static int gate_parse_opts(int argc, char **argv, int start, struct gate_opts *o
 			           &o->press[o->presses].index) != 3)
 				return 0;
 			o->presses++;
+		} else if (!strcmp(a, "--axis") && i + 1 < argc) {
+			if (o->axis_holds >= GATE_MAX_PRESSES)
+				return 0;
+			if (sscanf(argv[++i], "%ld:%ld:%d:%" SCNd32, &o->axis[o->axis_holds].first, &o->axis[o->axis_holds].count,
+			           &o->axis[o->axis_holds].index, &o->axis[o->axis_holds].value) != 4)
+				return 0;
+			o->axis_holds++;
 		} else if (!strcmp(a, "--no-draw"))
 			o->no_draw = 1;
 		else if (!strcmp(a, "--savedata-out") && i + 1 < argc)
@@ -161,6 +171,10 @@ static void gate_controls(const struct gate_core *c, const struct gate_opts *o, 
 		if (n >= o->press[i].first && n < o->press[i].first + o->press[i].count && o->press[i].index >= 0 &&
 		    o->press[i].index < ODIN_BUTTONS)
 			buttons[o->press[i].index] = 1;
+	for (int i = 0; i < o->axis_holds; i++)
+		if (n >= o->axis[i].first && n < o->axis[i].first + o->axis[i].count && o->axis[i].index >= 0 &&
+		    o->axis[i].index < ODIN_AXES)
+			axes[o->axis[i].index] = o->axis[i].value;
 	for (int b = 0; b < ODIN_BUTTONS; b++)
 		c->set_button(b, buttons[b]);
 	for (int a = 0; a < ODIN_AXES; a++)

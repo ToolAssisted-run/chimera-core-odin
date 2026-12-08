@@ -104,10 +104,12 @@ are driven by one loop (`waterbox/gate-harness.h`).
 
 - **The controls** are the cabinet's wiring as the JVS I/O board reads it,
   the same for every game: TEST, the main board's Test and Service, two
-  coins, each player's Start, Service, four directions and Push 1 to 6,
-  and the eight analog channels (an axis of -32768 to 32767, the channel's
-  0 to FFFF). A coin is a press that began this frame. What a game makes of
-  them is the game's.
+  coins, each player's Start, Service, four directions and Push 1 to 6. A
+  coin is a press that began this frame. The analog controls are eight
+  axes named for what a control is (a stick, a lever, a sight, a wheel, a
+  pedal), which the core puts on the channel each game reads (since
+  2026-12-08, "The analog controls" below; before, the axes were the
+  eight channels in order).
 - **The settings that make the machine**: `clockStart` (the RTC's date at
   power-on, default 2000-01-01 00:00:00 UTC, patch 0002), `cpu`
   (recompilers or interpreters, Odin's `ODIN_SH4_TRANSLATE` and
@@ -417,3 +419,97 @@ write (the memory dumps and the save data) are the same, byte for byte, as
 the same runs on Linux. The card was not run on Windows. The VM's disk was
 checked before and after (no errors), and C:\odin-test was emptied at the
 start and at the end of the session.
+
+## 2026-12-08 - The analog controls (Chimera issue 749)
+
+**What was wrong.** Chimera issue 749: in Star Wars Racer Arcade, left and
+right on the stick did nothing, up turned left and down turned right. The
+core's eight axes were the I/O board's eight analog channels in order, and
+the default bindings put them on the pads' sticks in order: channel 1 on
+the first pad's left stick left and right, channel 2 on its up and down,
+channels 3 and 4 on its right stick, 5 to 8 on the second pad. But each
+game reads its own channels for its own controls (Odin's list,
+`odin-games.json`, says which, and which way):
+
+| Game | Channel 1 | Channel 2 | Channel 3 | Channel 4 |
+|---|---|---|---|---|
+| Star Wars Racer Arcade | left lever (0: pushed forward) | right lever (0: forward) | | |
+| Planet Harriers | stick up and down (0: down) | stick left and right (0: left) | | |
+| Brave Firefighters | player 1's sight, left and right (0: left) | its up and down (0: up) | player 2's sight, left and right | its up and down |
+| Air Trix | yaw (0: left) | roll (0: left) | | |
+| NASCAR Arcade | wheel (0: left; the Deluxe cabinet's 0: right) | gas (0: released) | brake (0: released) | |
+| Virtual-On Force | (switches only) | | | |
+
+The racer is steered with two thrust levers, one per hand, pushed unevenly.
+With the old bindings the left stick's up and down was the right lever, so
+up was the right lever forward (a left turn) and down a right turn. Planet
+Harriers had its stick's two directions swapped, Brave Firefighters' second
+player aimed with the first pad's right stick, Air Trix's roll was on the
+left stick's up and down, and NASCAR's pedals rested half pressed (the
+channel's middle, 8000, where a released pedal is 0).
+
+MAME has nothing to compare with: its Hikaru driver (`sega/hikaru.cpp`)
+gives every game the same inputs, the eight channels as unused ports. Odin's
+list is the only source of what each game's controls are.
+
+**Not Chimera.** Chimera's gamepad axes are SDL's, negative upwards
+(`source/ui/viewmodel/src/gamepads.cpp`), and the reporter's project shows
+it: the left stick's up recorded as Analog 2 at -32768. Odin's desktop
+takes them the same way, so the channel each axis reached was wrong, not
+its sign.
+
+**What changed.** The eight axes are now named for what a control is, as
+Odin's own pad bindings take a game's controls (`host/input/bindings.cpp`),
+and the core puts each one on the channel the game's entry in Odin's list
+names, turned over where its "low" is right, down or pressed
+(`analog_routes` in `waterbox/odin-core.cpp`, as Odin's
+`ControlPanel::channel`): P1 Stick X (a stick's or a sight's left and
+right, or the wheel), P1 Stick Y (up and down, or a lever), P1 Stick 2 X
+and Y (a second stick or lever), P2 Stick X and Y (player 2's sight), P1
+Gas and P1 Brake (0 released to 65535). A channel no control of the game
+takes rests at 8000, as Odin rests it; an axis the game has no control for
+does nothing. The core's log says, at the start, which axis is which
+control. The default bindings follow Odin's for a pad: Stick on the first
+pad's left stick, Stick 2 on its right stick, Gas and Brake on its right
+and left triggers, P2 Stick on the second pad's left stick. So in Star
+Wars Racer the left stick's up and down is the left lever and the right
+stick's the right lever, both forward when pushed up.
+
+The movie's text keeps its shape (eight numbers, then the buttons). **A
+movie made before this change plays differently** wherever it moved an
+analog control: its numbers were channels, and are now these axes, in
+the same places. A project made before still opens and runs (the
+reporter's project of issue 749, 30 frames with `chimera-run --gpu`).
+
+**The test** (`run-frontend.sh`, "sticks", `--sticks-only` to run it
+alone): for each game, a movie that coins up and starts, then from frame
+2300 to 3000 holds the first pad's left stick right and up, its right stick
+left and down, and the second pad's left stick right and up, each on the
+axis the package's default bindings put it on (`tests/stick-movie.py`),
+played by `chimera-run --gpu`. Then what the game read: the BOOTROM's JVS
+code keeps the high byte of each channel at Master RAM 0xD31 + 8 x channel
+(found by holding the channels at 12, 34, 56, 78 in run-native: the four
+games read them there; Planet Harriers keeps only three channels there),
+and Star Wars Racer's own levers are floats at 0xEAFE20 and 0xEAFE24 (0.5
+with the channel at 80, 0.1875 at 58, 0.0 at 12 and at 00, 1.0 at FF).
+`tests/check-channels.py` compares them with what the cabinet gives.
+`run-gate.sh` is unchanged: its axes are now the eight named ones, and it
+compares the core natively with the core in the sandbox, which route them
+the same way.
+
+**Measured, 2026-12-08** (jaffanator01, chimera-dev, llvmpipe):
+
+| Test | Result |
+|---|---|
+| `run-frontend.sh --sticks-only`, the package before this change (`STICK_PACKAGE`) | 4 failed: Star Wars Racer read 00 ff 80 80 80 80 80 80 wanted, ff 00 00 ff ff 00 80 80 got, levers 1.0 0.0 |
+| The same, this change | 4 ok |
+| The same, this change with the turning over taken out on purpose, Planet Harriers | failed (channel 1 read 00, not ff) |
+| `run-gate.sh`, bootrom, braveff, pharrier, swracer | 14 ok each |
+| `run-gate.sh`, von4 | 18 ok, 2 known (Odin's own states) |
+| `run-frontend.sh`, four games, the sticks and the card | 13 ok |
+| Contract tests | 28 pass |
+| The reporter's project of issue 749 (made with the old axes), 30 frames | opens and runs |
+
+Not tried: Air Trix and NASCAR Arcade (no sets on the build machine), so
+their routes (Air Trix's roll on Stick 2 X, NASCAR's wheel and pedals) are
+read from Odin's list and not seen in a game; a real gamepad; a real card.

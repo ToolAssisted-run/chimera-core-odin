@@ -7,8 +7,10 @@
  *
  * The machine: Odin's board (machine/boards/hikaru), a frame of it at
  * each FrameAdvance. Its controls are the cabinet's wiring as the JVS
- * I/O board reads it: two players' switches, the coins, TEST, and eight
- * analog channels, whatever the game makes of them. The picture: Odin's
+ * I/O board reads it: two players' switches, the coins, TEST; and eight
+ * axes named for what a game's analog control is (a stick, a sight, a
+ * wheel, a lever, a pedal), which the game's entry in Odin's list puts on
+ * the board's analog channels (analog_routes below). The picture: Odin's
  * OpenGL renderer, on the GPU outside the sandbox (the GPU bridge); it
  * reads the board's memories and never writes them, so the machine is the
  * same whether it draws or not (the test script's "renderer" test).
@@ -179,6 +181,13 @@ unsigned g_scale = 1;
 
 int32_t g_buttons[ODIN_BUTTONS];
 int32_t g_axes[ODIN_AXES];
+/* Which axis drives each analog channel of the I/O board, and which way
+ * (analog_routes); a channel no control of the game takes rests at 8000 */
+struct AnalogRoute {
+	uint8_t axis = ODIN_AXIS_NONE;
+	bool over = false;	/* the channel's low end is the axis's high end */
+};
+AnalogRoute g_routes[8];
 bool g_coin_was[2];
 bool g_card_was;
 std::vector<JvsSwitch> g_grounded;
@@ -353,6 +362,90 @@ start_renderer()
 	return true;
 }
 
+/* ---- the analog controls of the game -------------------------------------- */
+
+/* The axes' names, as waterbox.config declares them */
+constexpr const char *ODIN_AXIS_NAMES[ODIN_AXES] = {
+	"P1 Stick X", "P1 Stick Y", "P1 Stick 2 X", "P1 Stick 2 Y", "P2 Stick X", "P2 Stick Y", "P1 Gas", "P1 Brake",
+};
+
+/* The core's axis for an analog control of a game, by what it is (its
+ * role in Odin's list) and whose it is: as Odin's own pad bindings take
+ * them (host/input/bindings.cpp), a stick's or a sight's x and a wheel on
+ * the left stick's x, its y on the left stick's y, a second stick on the
+ * right stick, the gas and the brake on the triggers; player 2's on the
+ * second pad. */
+uint8_t
+axis_of(const GameControl &control)
+{
+	const bool p2 = control.player != 0;
+
+	switch (control.role) {
+	case Role::STICK_X:
+	case Role::GUN_X:
+	case Role::STEER:
+		return p2 ? ODIN_AXIS_P2_STICK_X : ODIN_AXIS_STICK_X;
+	case Role::STICK_Y:
+	case Role::GUN_Y:
+		return p2 ? ODIN_AXIS_P2_STICK_Y : ODIN_AXIS_STICK_Y;
+	case Role::STICK2_X:
+		return p2 ? ODIN_AXIS_NONE : ODIN_AXIS_STICK2_X;
+	case Role::STICK2_Y:
+		return p2 ? ODIN_AXIS_NONE : ODIN_AXIS_STICK2_Y;
+	case Role::ACCEL:
+		return p2 ? ODIN_AXIS_NONE : ODIN_AXIS_GAS;
+	case Role::BRAKE:
+		return p2 ? ODIN_AXIS_NONE : ODIN_AXIS_BRAKE;
+	default:
+		return ODIN_AXIS_NONE;
+	}
+}
+
+/* Each analog channel the game's cabinet uses, from its entry in Odin's
+ * list (after the cabinet setting changed it): the axis that drives it,
+ * and whether it is turned over. A channel's "low" is the way of the
+ * control that gives it 0: left or up for a stick is the axis's negative
+ * end (Chimera's, and SDL's, y axes are negative upwards), right or down
+ * its positive end; a pedal is 0 released. As Odin's ControlPanel::channel
+ * does it. Each route is said in the core's log. */
+void
+analog_routes()
+{
+	for (AnalogRoute &route : g_routes)
+		route = AnalogRoute{};
+	for (const GameControl &control : g_game->controls) {
+		if (control.type != GameControl::Type::ANALOG || control.analog >= 8)
+			continue;
+		const uint8_t axis = axis_of(control);
+
+		if (axis == ODIN_AXIS_NONE) {
+			std::fprintf(stderr, "odin: %s: %s (channel %u) has no axis of the core; it rests\n",
+			             g_game->title.c_str(), control.name.c_str(), control.analog + 1u);
+			continue;
+		}
+		g_routes[control.analog] = { axis, GameControl::turned_over(control.low) };
+		std::fprintf(stderr, "odin: %s: %s is %s (channel %u)%s\n", g_game->title.c_str(), ODIN_AXIS_NAMES[axis],
+		             control.name.c_str(), control.analog + 1u, g_routes[control.analog].over ? ", turned over" : "");
+	}
+}
+
+/* A channel's value from its axis: a stick's -32768 to 32767 around 8000,
+ * a pedal's 0 to FFFF from 0; the other way when it is turned over */
+uint16_t
+channel_value(const AnalogRoute &route)
+{
+	if (route.axis == ODIN_AXIS_NONE)
+		return 0x8000;
+	const int v = g_axes[route.axis];
+
+	if (route.axis == ODIN_AXIS_GAS || route.axis == ODIN_AXIS_BRAKE) {
+		const int word = std::clamp(v, 0, 0xFFFF);
+		return static_cast<uint16_t>(route.over ? 0xFFFF - word : word);
+	}
+	const int toward = std::clamp(v, -32768, 32767);
+	return static_cast<uint16_t>(std::clamp(route.over ? 0x8000 - toward : 0x8000 + toward, 0, 0xFFFF));
+}
+
 /* The controls of the frame, from the wire */
 void
 apply_inputs()
@@ -368,10 +461,8 @@ apply_inputs()
 				in.jvs_player[p] |= PLAYER_BITS[b];
 	for (const JvsSwitch &sw : g_grounded)
 		in.jvs_player[sw.player & 1] |= sw.mask;
-	/* An axis is -32768 to 32767, the channel 0 to FFFF with 8000 in the
-	 * middle */
-	for (unsigned a = 0; a < ODIN_AXES; a++)
-		in.jvs_analog[a] = static_cast<uint16_t>(std::clamp(g_axes[a], -32768, 32767) + 32768);
+	for (unsigned c = 0; c < 8; c++)
+		in.jvs_analog[c] = channel_value(g_routes[c]);
 	for (unsigned slot = 0; slot < 2; slot++) {
 		const bool now = g_buttons[ODIN_BTN_COIN1 + slot] != 0;
 
@@ -607,6 +698,7 @@ ECL_EXPORT int Init(void)
 		return 0;
 	}
 	g_grounded = g_game->grounded;
+	analog_routes();
 
 	g_board = Hikaru::make(*g_game, false).release();
 	if (!g_board) {

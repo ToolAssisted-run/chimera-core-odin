@@ -78,7 +78,12 @@ that opens the SYSTEM MENU, runs it in the window, and compares the board's
 Master RAM with run-native's; then the same with `cpu: interpreter`; then
 the package's keybinds against the window's; then each game of
 `ODIN_GAMES` coined up and played for 3600 frames, its Master RAM against
-run-native's.
+run-native's; then, for each of `braveff`, `pharrier`, `swracer` and
+`von4`, the gamepads' sticks held through `chimera-run --gpu` on the axes
+the default bindings give them, and the analog channels the game read
+against its cabinet's controls ("sticks"). `--sticks-only` runs that test
+alone, and `STICK_PACKAGE=<package>` runs it on another package (one made
+before 2026-12-08 fails it).
 
 ## CI
 

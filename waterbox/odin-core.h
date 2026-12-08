@@ -21,7 +21,18 @@
 /* Then the card: Virtual-On's card in or out of the reader (odin-card.h) */
 #define ODIN_BTN_CARD (ODIN_BTN_P1 + 2 * ODIN_PLAYER_BUTTONS)
 #define ODIN_BUTTONS (ODIN_BTN_CARD + 1)
-/* The I/O board's eight analog channels */
+/* The axes: what a game's analog control is, which odin-core.cpp puts on
+ * the I/O board's channel the game's entry in Odin's list names. Before
+ * 2026-12-08 they were the eight channels themselves, in order. */
+#define ODIN_AXIS_STICK_X 0	/* a stick's or a sight's left and right, a wheel */
+#define ODIN_AXIS_STICK_Y 1	/* a stick's or a sight's up and down, a lever */
+#define ODIN_AXIS_STICK2_X 2	/* a second stick or lever, left and right */
+#define ODIN_AXIS_STICK2_Y 3	/* a second stick or lever, up and down */
+#define ODIN_AXIS_P2_STICK_X 4	/* player 2's */
+#define ODIN_AXIS_P2_STICK_Y 5
+#define ODIN_AXIS_GAS 6		/* a pedal: 0 released to 65535 */
+#define ODIN_AXIS_BRAKE 7
 #define ODIN_AXES 8
+#define ODIN_AXIS_NONE 0xFF
 
 #endif
