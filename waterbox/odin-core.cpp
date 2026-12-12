@@ -204,11 +204,19 @@ int g_audio_pairs;
 /* The GPU bridge, offered before Init (SetGpuBridge): the host's, the same
  * in every session, so not in a state */
 ECL_INVISIBLE chimera_gl_bridge_fn g_bridge;
-/* The context the renderer's objects were made on (chimera_gl_context_id),
- * and the pictures the renderer keeps from one frame to the next, copied
- * out of the card when a state is taken (StateSaving) and put back when the
+/* The context the renderer's objects were made on (chimera_gl_context_id).
+ * It is in no state (ECL_INVISIBLE): Chimera gives the core a new context,
+ * with a new id, after every load, so a state holding the id was different
+ * after each load of the same state, and Chimera's turbo states check,
+ * which compares states stored after two loads, could not pass (Chimera's
+ * owner, 2026-12-11). Out of the state, after a load it still holds the id
+ * from before the load, which is never the new one, and in a fresh process
+ * the id Init's renderer was made on: check_context makes the renderer
+ * again either way. */
+ECL_INVISIBLE uint64_t g_gl_context;
+/* The pictures the renderer keeps from one frame to the next, copied out of
+ * the card when a state is taken (StateSaving) and put back when the
  * renderer is made again after a load */
-uint64_t g_gl_context;
 std::vector<uint8_t> g_kept_pictures;
 Renderer::Counters g_kept_counters;
 bool g_kept_valid;

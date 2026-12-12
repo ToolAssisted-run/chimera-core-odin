@@ -513,3 +513,50 @@ the same way.
 Not tried: Air Trix and NASCAR Arcade (no sets on the build machine), so
 their routes (Air Trix's roll on Stick 2 X, NASCAR's wheel and pedals) are
 read from Odin's list and not seen in a game; a real gamepad; a real card.
+
+## 2026-12-12 - The turbo states check, on the GPU bridge
+
+Chimera's Turbo seek runs frames without reading the picture out and stores
+states on the way. Such a state must be the same bytes as one stored after
+the same frames read out, or TAStudio's state history check reports it as
+bad. Chimera's owner decided that every core's test script checks this
+(2026-12-10), and that a core drawing on the card keeps the GL context id out
+of its states (2026-12-11). This core draws every frame
+(`video.drawEveryFrame`) and its picture is fetched in `StateSaving` when
+nobody read it, so the picture was never the problem. Two things were:
+
+- `g_gl_context`, the id of the context the renderer's objects were made on.
+  The bridge gives a new context with a new id after every load, so two
+  loads of the same state left different ids in the states. It is now
+  `ECL_INVISIBLE`. After a load it still holds the id from before the load,
+  which is never the new one, and in a fresh process the id Init's renderer
+  was made on: `check_context` makes the renderer again either way.
+- The translucent polygons' counts buffer. With `GL_ARB_buffer_storage`,
+  Odin maps it once for good (persistent and coherent) and keeps the pointer
+  in the renderer. Through the bridge such a mapping is not shadowed: it is
+  the driver's own memory, at an address that is new every time the renderer
+  is made. Two runs that both drew every frame, each after a load of the same
+  state, differed in those 8 bytes (a diagnostic build of the check, not
+  kept). The glew shim now says the extension is not there
+  (`waterbox/glew-shim/GL/glew.h`), and Odin reads the counts with
+  `glGetBufferSubData` after the same fence. It is the extension's only use.
+
+`run-frontend.sh` (`turbo-states`) runs `chimera-run --gpu
+--check-turbo-states 500,700,900` on the BOOTROM's SYSTEM MENU movie. It
+needs the Hikaru firmware, so it says SKIP on CI, as the rest of that script
+does.
+
+**Measured, 2026-12-12** (jaffanator01, chimera-dev, Chimera 99aae0d5, Mesa's
+llvmpipe: software GL, no real card):
+
+| Test | Result |
+|---|---|
+| The check, published package (8b22665) | differs at 500, 700, 900: `g_gl_context` (8 bytes) and 3 bytes of heap |
+| The check, `g_gl_context` invisible | differs: the 3 bytes of heap (the mapped pointer) |
+| The check, this change | the same at 500, 700, 900, about 47 s for its four runs |
+| `run-frontend.sh` with the firmware | 5 ok (`turbo-states` among them) |
+| `run-gate.sh` with the firmware, bootrom | 14 ok, 0 failed |
+| Contract tests | 0 failed |
+| Master RAM and the last picture after 900 frames: straight, with a state history every 300 frames, with one rewind to 600 | the same |
+| A state of frame 750 loaded in a fresh process (`--state`), run to 900 | the same picture; Master RAM 4 bytes apart from the straight run's, the same 4 bytes with the published package (not looked into) |
+| A state at frame 750 | 89,116,688 bytes before, 89,116,696 after |

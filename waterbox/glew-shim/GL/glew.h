@@ -34,7 +34,15 @@ int glew_shim_load(GLADloadfunc find);
 #define GLEW_VERSION_4_3 GLAD_GL_VERSION_4_3
 #define GLEW_VERSION_4_5 GLAD_GL_VERSION_4_5
 #define GLEW_ARB_copy_image GLAD_GL_ARB_copy_image
-#define GLEW_ARB_buffer_storage GLAD_GL_ARB_buffer_storage
+/* Never, though the driver has it. Odin's only use of it is a buffer the
+ * translucent polygons' counts are read from, mapped once for good
+ * (persistent and coherent) and kept in the renderer. Through the GPU bridge
+ * such a mapping is the driver's own memory, at an address that is new every
+ * time the renderer is made, so after every load the renderer, which a
+ * state holds, kept another address, and two loads of one state left states
+ * that differed in it (Chimera's turbo states check, 2026-12-12). Without it
+ * Odin reads the counts back with glGetBufferSubData, after the same wait. */
+#define GLEW_ARB_buffer_storage 0
 #define GLEW_ARB_texture_barrier GLAD_GL_ARB_texture_barrier
 #define GLEW_NV_texture_barrier GLAD_GL_NV_texture_barrier
 #define GLEW_ARB_clip_control GLAD_GL_ARB_clip_control

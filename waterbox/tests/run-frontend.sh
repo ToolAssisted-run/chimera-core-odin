@@ -4,7 +4,7 @@
 # that holds TEST and walks the SYSTEM MENU, and the board's Master RAM at
 # the end compared with run-native's on the same controls. Then a setting
 # that makes the machine (the CPU), and the package's keybinds as the
-# machine's.
+# machine's. And Chimera's turbo states check on the GPU bridge.
 #
 # Content: ODIN_ROMS, a folder with hikaru.zip and mie.zip (run-gate.sh says
 # more); without it every test says SKIP.
@@ -52,6 +52,7 @@ if [ -z "$roms" ] || [ ! -f "$roms/hikaru.zip" ] || [ ! -f "$roms/mie.zip" ]; th
 	report "settings:cpu" SKIP "same content"
 	report "keybinds" SKIP "same content"
 	report "savedata" SKIP "same content"
+	report "turbo-states" SKIP "same content"
 	echo; echo "$ok ok, $failed failed, $skipped skipped"; exit 0
 fi
 
@@ -196,6 +197,22 @@ elif diff -r "$work/sd-native" "$work/sd-chimera" > /dev/null; then
 	report "savedata" PASS "chimera-run's export is run-native's: $(cd "$work/sd-chimera" && ls | tr '\n' ' ')"
 else
 	report "savedata" FAIL "chimera-run's export differs from run-native's (build/frontend/sd.log)"
+fi
+
+# A Turbo seek runs frames without reading the picture out and stores states
+# on the way: each must be the same bytes as a state stored after the same
+# frames read out (Chimera's turbo states check, chimera-run
+# --check-turbo-states), on the GPU bridge (Mesa's llvmpipe where there is no
+# card). The BOOTROM's movie opens the SYSTEM MENU at 420 and moves its
+# cursor at 600 and 700.
+turbo="$((frames * 5 / 9)),$((frames * 7 / 9)),$frames"
+"$crun" --project "$work/base.chimeraProject" "$package" --files "$work" "${fw[@]}" --gpu \
+	--check-turbo-states "$turbo" > "$work/turbo.log" 2>&1
+turbo_rc=$?
+if [ "$turbo_rc" -eq 0 ] && [ "$(grep -c '^turbo-states frame [0-9]*: the same' "$work/turbo.log")" -eq 3 ]; then
+	report "turbo-states" PASS "states at frames $turbo of the SYSTEM MENU are the same bytes drawn or not (--gpu)"
+else
+	report "turbo-states" FAIL "$(grep -m1 '^turbo-states frame' "$work/turbo.log") $(grep -m1 '^turbo-states   ' "$work/turbo.log" | cut -c16-100) (build/frontend/turbo.log)"
 fi
 
 # Each game of ODIN_GAMES (bootrom aside) in the window: three coins and START

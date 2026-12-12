@@ -76,7 +76,9 @@ package installed (`build-package.sh -r "$chimera"`) and `run-native`. The
 window runs headless. It makes a project of the BOOTROM alone with a movie
 that opens the SYSTEM MENU, runs it in the window, and compares the board's
 Master RAM with run-native's; then the same with `cpu: interpreter`; then
-the package's keybinds against the window's; then each game of
+Chimera's turbo states check on the GPU bridge (`chimera-run --gpu
+--check-turbo-states`, at frames 500, 700 and 900); then the package's
+keybinds against the window's; then each game of
 `ODIN_GAMES` coined up and played for 3600 frames, its Master RAM against
 run-native's; then, for each of `braveff`, `pharrier`, `swracer` and
 `von4`, the gamepads' sticks held through `chimera-run --gpu` on the axes
