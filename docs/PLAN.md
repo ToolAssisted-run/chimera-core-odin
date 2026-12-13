@@ -558,5 +558,38 @@ llvmpipe: software GL, no real card):
 | `run-gate.sh` with the firmware, bootrom | 14 ok, 0 failed |
 | Contract tests | 0 failed |
 | Master RAM and the last picture after 900 frames: straight, with a state history every 300 frames, with one rewind to 600 | the same |
-| A state of frame 750 loaded in a fresh process (`--state`), run to 900 | the same picture; Master RAM 4 bytes apart from the straight run's, the same 4 bytes with the published package (not looked into) |
+| A state of frame 750 loaded in a fresh process (`--state`), run to 900 | the same picture and the same Master RAM (corrected 2026-12-13: this row said 4 bytes of Master RAM differed, which came from a run one frame too long; see below) |
 | A state at frame 750 | 89,116,688 bytes before, 89,116,696 after |
+
+## 2026-12-13 - A state loaded in a fresh process: the 4 bytes were one frame too many
+
+The table above said that a state of frame 750, loaded in a fresh process
+and run to frame 900, left Master RAM 4 bytes apart from a straight run of
+900 frames. That run played one frame too many. `chimera-run` counts frames
+from 0, so `--save-state 750=<file>` stores the machine after 751 frames, and
+150 frames more end at frame 901, not 900. With the state stored after 750
+frames (`--save-state 749=<file>`), Master RAM after the load and 150 frames
+is the same as the straight run's. Nothing in the core changed.
+
+`--state` starts the movie again from its first line, so the input after
+the load is the movie's first 150 lines. In this movie those lines and lines
+751 to 900 are all idle (TEST is held at 400 to 420, SERVICE at 600 to 605
+and 700 to 705), so both runs get the same input.
+
+**Measured, 2026-12-13** on the published package (nightly-2026-12-12, built
+from 61e19ee) with Chimera 414da0c9's `chimera-run`, on jaffanator01 in
+chimera-dev, with `run-frontend.sh`'s SYSTEM MENU movie made 1000 lines
+long. Each comparison is of the Master RAM dump (`--dump`) with the one of a
+straight run of 900 frames:
+
+| Run | Master RAM |
+|---|---|
+| Straight, 901 frames | 4 bytes differ (offsets 0xF008, 0xF070, 0xF071 and 0xF074, which the SYSTEM MENU changes from one frame to the next) |
+| `--save-state 750`, loaded in a fresh process, `--frames 150` (901 frames in all) | the same 4 bytes differ: it is the straight run of 901 frames, byte for byte |
+| `--save-state 749`, loaded in a fresh process, `--frames 150` (900 frames in all) | the same |
+| Straight, 900 frames, storing those two states on the way | the same |
+
+The same four results with `renderer: opengl-hw` and `--gpu` (Mesa's
+llvmpipe: software GL, no real card) and with `renderer: none` without
+`--gpu`. With opengl-hw the last picture after either load was the straight
+run's too (`--final-screenshot`). Each run of 900 frames took 2 to 4 s.
